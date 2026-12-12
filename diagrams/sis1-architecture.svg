@@ -1,0 +1,175 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1540" height="930" viewBox="0 0 1540 930" font-family="DejaVu Sans, Arial, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#374151"/></marker></defs><rect width="100%" height="100%" fill="#ffffff"/><text x="24" y="38" font-size="22" font-weight="700" text-anchor="start" fill="#1d2433">SIS 1 — RoomBook on EC2 in a custom VPC (us-east-1)</text>
+<rect x="25" y="380" width="120" height="70" rx="8" fill="#f3f4f6" stroke="#4b5563" stroke-width="2"/>
+<text x="85.0" y="411.0" font-size="14" font-weight="700" text-anchor="middle" fill="#111827">Student</text>
+<text x="85.0" y="428.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">web browser</text>
+<circle cx="25" cy="380" r="10" fill="#1d2433"/>
+<text x="25" y="384.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">1</text>
+<rect x="170" y="62" width="850" height="845" rx="10" fill="none" stroke="#374151" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="180" y="81" font-size="13" font-weight="600" text-anchor="start" fill="#374151">AWS Cloud</text>
+<rect x="185" y="92" width="820" height="800" rx="10" fill="none" stroke="#0e7490" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="195" y="111" font-size="13" font-weight="600" text-anchor="start" fill="#0e7490">Region us-east-1</text>
+<rect x="205" y="150" width="615" height="725" rx="10" fill="#fcfbff" stroke="#7c4dbd" stroke-width="1.6" stroke-dasharray="0"/>
+<text x="215" y="169" font-size="13" font-weight="600" text-anchor="start" fill="#7c4dbd">VPC 10.0.0.0/16</text>
+<rect x="440" y="124" width="160" height="50" rx="8" fill="#f1ecfb" stroke="#7c4dbd" stroke-width="2"/>
+<text x="520.0" y="153.0" font-size="14" font-weight="700" text-anchor="middle" fill="#111827">Internet Gateway</text>
+<circle cx="440" cy="124" r="10" fill="#1d2433"/>
+<text x="440" y="128.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">2</text>
+<rect x="222" y="192" width="288" height="668" rx="10" fill="none" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="232" y="211" font-size="13" font-weight="600" text-anchor="start" fill="#6b7280">Availability Zone a</text>
+<rect x="517" y="192" width="288" height="668" rx="10" fill="none" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="527" y="211" font-size="13" font-weight="600" text-anchor="start" fill="#6b7280">Availability Zone b</text>
+<rect x="236" y="226" width="260" height="196" rx="10" fill="#f3fbf4" stroke="#2e8b3d" stroke-width="1.6" stroke-dasharray="0"/>
+<text x="246" y="245" font-size="13" font-weight="600" text-anchor="start" fill="#2e8b3d">Public subnet 10.0.0.0/24</text>
+<rect x="531" y="226" width="260" height="196" rx="10" fill="#f3fbf4" stroke="#2e8b3d" stroke-width="1.6" stroke-dasharray="0"/>
+<text x="541" y="245" font-size="13" font-weight="600" text-anchor="start" fill="#2e8b3d">Public subnet 10.0.1.0/24</text>
+<rect x="300" y="262" width="430" height="62" rx="8" fill="#f1ecfb" stroke="#7c4dbd" stroke-width="2"/>
+<text x="515.0" y="289.0" font-size="14" font-weight="700" text-anchor="middle" fill="#111827">Application Load Balancer</text>
+<text x="515.0" y="306.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">HTTP :80 · health check /health · SG: 80/443 from internet</text>
+<circle cx="300" cy="262" r="10" fill="#1d2433"/>
+<text x="300" y="266.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">3</text>
+<rect x="255" y="356" width="170" height="52" rx="8" fill="#f1ecfb" stroke="#7c4dbd" stroke-width="2"/>
+<text x="340.0" y="378.0" font-size="14" font-weight="700" text-anchor="middle" fill="#111827">NAT Gateway</text>
+<text x="340.0" y="395.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">outbound only</text>
+<circle cx="255" cy="356" r="10" fill="#1d2433"/>
+<text x="255" y="360.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">5</text>
+<rect x="236" y="440" width="260" height="405" rx="10" fill="#f4f7fe" stroke="#2f5bd3" stroke-width="1.6" stroke-dasharray="0"/>
+<text x="246" y="459" font-size="13" font-weight="600" text-anchor="start" fill="#2f5bd3">Private subnet 10.0.10.0/24</text>
+<rect x="531" y="440" width="260" height="405" rx="10" fill="#f4f7fe" stroke="#2f5bd3" stroke-width="1.6" stroke-dasharray="0"/>
+<text x="541" y="459" font-size="13" font-weight="600" text-anchor="start" fill="#2f5bd3">Private subnet 10.0.11.0/24</text>
+<rect x="252" y="478" width="524" height="222" rx="10" fill="none" stroke="#e07b00" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="262" y="497" font-size="12" font-weight="600" text-anchor="start" fill="#e07b00">Auto Scaling group · min 2 / max 4 · target CPU 50 % · health check ELB</text>
+<rect x="282" y="540" width="180" height="96" rx="8" fill="#fff4e5" stroke="#e07b00" stroke-width="2"/>
+<text x="372.0" y="576.0" font-size="14" font-weight="700" text-anchor="middle" fill="#111827">EC2 t3.micro</text>
+<text x="372.0" y="593.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">RoomBook (gunicorn :8080)</text>
+<text x="372.0" y="608.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">no public IP, no SSH</text>
+<circle cx="282" cy="540" r="10" fill="#1d2433"/>
+<text x="282" y="544.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">7</text>
+<rect x="572" y="540" width="180" height="96" rx="8" fill="#fff4e5" stroke="#e07b00" stroke-width="2"/>
+<text x="662.0" y="576.0" font-size="14" font-weight="700" text-anchor="middle" fill="#111827">EC2 t3.micro</text>
+<text x="662.0" y="593.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">RoomBook (gunicorn :8080)</text>
+<text x="662.0" y="608.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">no public IP, no SSH</text>
+<text x="515" y="680" font-size="11.5" font-weight="400" text-anchor="middle" fill="#7c4dbd">SG-app: 8080 only from SG-alb</text>
+<rect x="300" y="742" width="430" height="56" rx="8" fill="#f1ecfb" stroke="#7c4dbd" stroke-width="2"/>
+<text x="515.0" y="766.0" font-size="14" font-weight="700" text-anchor="middle" fill="#111827">Gateway endpoints: S3 + DynamoDB</text>
+<text x="515.0" y="783.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">free, added to both private route tables</text>
+<circle cx="300" cy="742" r="10" fill="#1d2433"/>
+<text x="300" y="746.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">9</text>
+<circle cx="487" cy="440" r="10" fill="#1d2433"/>
+<text x="487" y="444.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">6</text>
+<circle cx="487" cy="226" r="10" fill="#1d2433"/>
+<text x="487" y="230.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">4</text>
+<rect x="842" y="160" width="150" height="72" rx="8" fill="#fdecec" stroke="#c62828" stroke-width="2"/>
+<text x="917.0" y="184.0" font-size="14" font-weight="700" text-anchor="middle" fill="#111827">IAM role</text>
+<text x="917.0" y="201.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">instance profile</text>
+<text x="917.0" y="216.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">SSM, later secret</text>
+<circle cx="842" cy="160" r="10" fill="#1d2433"/>
+<text x="842" y="164.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">10</text>
+<rect x="842" y="256" width="150" height="72" rx="8" fill="#e8f6f8" stroke="#00838f" stroke-width="2"/>
+<text x="917.0" y="288.0" font-size="14" font-weight="700" text-anchor="middle" fill="#111827">Session Manager</text>
+<text x="917.0" y="305.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">shell without SSH</text>
+<rect x="842" y="352" width="150" height="72" rx="8" fill="#e8f6f8" stroke="#00838f" stroke-width="2"/>
+<text x="917.0" y="376.0" font-size="14" font-weight="700" text-anchor="middle" fill="#111827">CloudWatch Logs</text>
+<text x="917.0" y="393.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">VPC flow logs</text>
+<text x="917.0" y="408.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">(REJECT only)</text>
+<circle cx="842" cy="352" r="10" fill="#1d2433"/>
+<text x="842" y="356.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">11</text>
+<rect x="842" y="448" width="150" height="72" rx="8" fill="#e8f6f8" stroke="#00838f" stroke-width="2"/>
+<text x="917.0" y="472.0" font-size="14" font-weight="700" text-anchor="middle" fill="#111827">AWS Budgets</text>
+<text x="917.0" y="489.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">10 $ / month</text>
+<text x="917.0" y="504.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">50 % · 100 % · 80 % fc</text>
+<circle cx="842" cy="448" r="10" fill="#1d2433"/>
+<text x="842" y="452.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">12</text>
+<rect x="842" y="544" width="150" height="72" rx="8" fill="#fdecec" stroke="#c62828" stroke-width="2"/>
+<text x="917.0" y="568.0" font-size="14" font-weight="700" text-anchor="middle" fill="#111827">IAM baseline</text>
+<text x="917.0" y="585.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">root MFA, admin user</text>
+<text x="917.0" y="600.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">with MFA, no keys</text>
+<rect x="842" y="640" width="150" height="72" rx="8" fill="#e8f6f8" stroke="#00838f" stroke-width="2"/>
+<text x="917.0" y="672.0" font-size="14" font-weight="700" text-anchor="middle" fill="#111827">CloudFormation</text>
+<text x="917.0" y="689.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">network + app stacks</text>
+<circle cx="842" cy="640" r="10" fill="#1d2433"/>
+<text x="842" y="644.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">8</text>
+<rect x="25" y="640" width="120" height="66" rx="8" fill="#f3f4f6" stroke="#4b5563" stroke-width="2"/>
+<text x="85.0" y="661.0" font-size="14" font-weight="700" text-anchor="middle" fill="#111827">GitHub</text>
+<text x="85.0" y="678.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">public repo</text>
+<text x="85.0" y="693.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">(app code)</text>
+<path d="M 145 400 L 165 400 L 165 149 L 440 149" fill="none" stroke="#374151" stroke-width="1.8" marker-end="url(#ah)"/>
+<rect x="281.0" y="130" width="38" height="18" rx="4" fill="#ffffff" opacity="0.92"/>
+<text x="300" y="143" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">HTTP</text>
+<path d="M 520 174 L 520 262" fill="none" stroke="#374151" stroke-width="1.8" marker-end="url(#ah)"/>
+<path d="M 400 324 L 372 540" fill="none" stroke="#374151" stroke-width="1.8" marker-end="url(#ah)"/>
+<rect x="407.5" y="515" width="45" height="18" rx="4" fill="#ffffff" opacity="0.92"/>
+<text x="430" y="528" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">:8080</text>
+<path d="M 630 324 L 662 540" fill="none" stroke="#374151" stroke-width="1.8" marker-end="url(#ah)"/>
+<rect x="677.5" y="515" width="45" height="18" rx="4" fill="#ffffff" opacity="0.92"/>
+<text x="700" y="528" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">:8080</text>
+<path d="M 320 540 L 320 408" fill="none" stroke="#374151" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#ah)"/>
+<path d="M 425 382 L 470 382 L 470 174" fill="none" stroke="#374151" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#ah)"/>
+<path d="M 752 588 L 812 588 L 812 196 L 842 196" fill="none" stroke="#374151" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#ah)"/>
+<rect x="793.0" y="407" width="38" height="18" rx="4" fill="#ffffff" opacity="0.92"/>
+<text x="812" y="420" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">role</text>
+<path d="M 372 636 L 372 742" fill="none" stroke="#374151" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#ah)"/>
+<rect x="1040" y="62" width="480" height="703" rx="10" fill="#fafafa" stroke="#d1d5db"/>
+<text x="1054" y="88" font-size="15" font-weight="700" text-anchor="start" fill="#1d2433">Why each component is there</text>
+<circle cx="1059" cy="108" r="10" fill="#1d2433"/>
+<text x="1059" y="112.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">1</text>
+<text x="1078" y="112" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433">Students open the site in a browser. Only the load balancer is</text>
+<text x="1078" y="129" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433">reachable from the internet.</text>
+<text x="1078" y="146" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433"></text>
+<circle cx="1059" cy="159" r="10" fill="#1d2433"/>
+<text x="1059" y="163.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">2</text>
+<text x="1078" y="163" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433">Internet Gateway: the route 0.0.0.0/0 -&gt; IGW is the only thing</text>
+<text x="1078" y="180" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433">that makes a subnet public.</text>
+<text x="1078" y="197" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433"></text>
+<circle cx="1059" cy="210" r="10" fill="#1d2433"/>
+<text x="1059" y="214.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">3</text>
+<text x="1078" y="214" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433">Application Load Balancer in both public subnets: one DNS name,</text>
+<text x="1078" y="231" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433">spreads requests, checks /health and sends traffic only to</text>
+<text x="1078" y="248" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433">healthy instances.</text>
+<text x="1078" y="265" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433"></text>
+<circle cx="1059" cy="278" r="10" fill="#1d2433"/>
+<text x="1059" y="282.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">4</text>
+<text x="1078" y="282" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433">Public subnets (one per AZ): hold the ALB nodes and the NAT</text>
+<text x="1078" y="299" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433">gateway, nothing else.</text>
+<text x="1078" y="316" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433"></text>
+<circle cx="1059" cy="329" r="10" fill="#1d2433"/>
+<text x="1059" y="333.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">5</text>
+<text x="1078" y="333" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433">NAT gateway: lets private instances install packages and clone</text>
+<text x="1078" y="350" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433">the code from GitHub, while nobody can connect to them from</text>
+<text x="1078" y="367" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433">outside. One NAT to save ~33 $/month.</text>
+<text x="1078" y="384" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433"></text>
+<circle cx="1059" cy="397" r="10" fill="#1d2433"/>
+<text x="1059" y="401.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">6</text>
+<text x="1078" y="401" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433">Private subnets (one per AZ): no route to the IGW, so the app</text>
+<text x="1078" y="418" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433">servers cannot be reached directly.</text>
+<text x="1078" y="435" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433"></text>
+<circle cx="1059" cy="448" r="10" fill="#1d2433"/>
+<text x="1059" y="452.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">7</text>
+<text x="1078" y="452" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433">Auto Scaling group across two AZs: keeps 2 healthy instances,</text>
+<text x="1078" y="469" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433">adds up to 4 when CPU &gt; 50 %, replaces failed ones. User data</text>
+<text x="1078" y="486" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433">installs the app.</text>
+<text x="1078" y="503" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433"></text>
+<circle cx="1059" cy="516" r="10" fill="#1d2433"/>
+<text x="1059" y="520.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">8</text>
+<text x="1078" y="520" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433">CloudFormation: the whole network and app come from templates,</text>
+<text x="1078" y="537" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433">so they can be deleted and rebuilt in minutes.</text>
+<text x="1078" y="554" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433"></text>
+<circle cx="1059" cy="567" r="10" fill="#1d2433"/>
+<text x="1059" y="571.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">9</text>
+<text x="1078" y="571" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433">S3 and DynamoDB gateway endpoints: free private path, no NAT</text>
+<text x="1078" y="588" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433">data charges.</text>
+<text x="1078" y="605" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433"></text>
+<circle cx="1059" cy="618" r="10" fill="#1d2433"/>
+<text x="1059" y="622.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">10</text>
+<text x="1078" y="622" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433">Instance role + Session Manager: AWS access and admin shell</text>
+<text x="1078" y="639" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433">without keys or SSH.</text>
+<text x="1078" y="656" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433"></text>
+<circle cx="1059" cy="669" r="10" fill="#1d2433"/>
+<text x="1059" y="673.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">11</text>
+<text x="1078" y="673" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433">VPC flow logs of rejected traffic: proof that the security</text>
+<text x="1078" y="690" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433">groups block scans.</text>
+<text x="1078" y="707" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433"></text>
+<circle cx="1059" cy="720" r="10" fill="#1d2433"/>
+<text x="1059" y="724.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">12</text>
+<text x="1078" y="724" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433">Baseline: root MFA, admin user with MFA, budget alert from day</text>
+<text x="1078" y="741" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433">one.</text>
+<text x="1078" y="758" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433"></text></svg>

@@ -1,0 +1,251 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  Practice 6 / SIS 3 - RoomBook as a container on ECS Fargate behind an ALB.
+  Image from ECR with a commit-SHA tag (never "latest"). Two separate roles: the execution role
+  (pull image, write logs - used by ECS) and the task role (DynamoDB, EventBridge, metrics - used
+  by our code). Logs go to CloudWatch with a retention period. Deployment circuit breaker rolls
+  back a bad release automatically.
+  Practice 6 shortcut: TasksInPublicSubnets=true (no NAT needed). SIS 3: false (private subnets).
+
+Parameters:
+  NetworkStackName:
+    Type: String
+    Default: roombook-prod-network
+  EcrStackName:
+    Type: String
+    Default: roombook-prod-ecr
+  DataStackName:
+    Type: String
+    Default: roombook-prod-data
+  ImageTag:
+    Type: String
+    Description: Commit SHA of the image to run (set by the deploy script or the pipeline)
+  TasksInPublicSubnets:
+    Type: String
+    AllowedValues: ["true", "false"]
+    Default: "false"
+  DesiredCount:
+    Type: Number
+    Default: 2
+    MinValue: 0
+    MaxValue: 4
+  PublishEvents:
+    Type: String
+    AllowedValues: ["0", "1"]
+    Default: "1"
+    Description: 1 = publish BookingCreated to the default EventBridge bus (Practice 5 / SIS 3)
+
+Conditions:
+  Public: !Equals [!Ref TasksInPublicSubnets, "true"]
+
+Resources:
+  Cluster:
+    Type: AWS::ECS::Cluster
+    Properties:
+      ClusterSettings: [{ Name: containerInsights, Value: disabled }]   # costs extra; enable for the demo if wanted
+      Tags: [{ Key: Project, Value: RoomBook }]
+
+  LogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      RetentionInDays: 14
+
+  ExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      Description: Used by ECS itself to pull the image from ECR and send logs
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: ecs-tasks.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy
+
+  TaskRole:
+    Type: AWS::IAM::Role
+    Properties:
+      Description: Used by the RoomBook code inside the container
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: ecs-tasks.amazonaws.com }
+            Action: sts:AssumeRole
+            Condition:
+              ArnLike: { aws:SourceArn: !Sub "arn:aws:ecs:${AWS::Region}:${AWS::AccountId}:*" }
+      Policies:
+        - PolicyName: roombook-app
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: BookingsTable
+                Effect: Allow
+                Action: [dynamodb:PutItem, dynamodb:GetItem, dynamodb:Query]
+                Resource:
+                  - { "Fn::ImportValue": !Sub "${DataStackName}-BookingsTableArn" }
+                  - !Sub
+                    - "${TableArn}/index/ByUser"
+                    - TableArn: { "Fn::ImportValue": !Sub "${DataStackName}-BookingsTableArn" }
+              - Sid: PublishDomainEvents
+                Effect: Allow
+                Action: events:PutEvents
+                Resource: !Sub "arn:aws:events:${AWS::Region}:${AWS::AccountId}:event-bus/default"
+              - Sid: CustomMetricsOnlyInOurNamespace
+                Effect: Allow
+                Action: cloudwatch:PutMetricData
+                Resource: "*"
+                Condition: { StringEquals: { cloudwatch:namespace: RoomBook } }
+              - Sid: EcsExec
+                Effect: Allow
+                Action: [ssmmessages:CreateControlChannel, ssmmessages:CreateDataChannel, ssmmessages:OpenControlChannel, ssmmessages:OpenDataChannel]
+                Resource: "*"
+
+  TaskDefinition:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: !Sub "${AWS::StackName}-api"
+      RequiresCompatibilities: [FARGATE]
+      NetworkMode: awsvpc
+      Cpu: "256"
+      Memory: "512"
+      RuntimePlatform: { OperatingSystemFamily: LINUX, CpuArchitecture: X86_64 }
+      ExecutionRoleArn: !GetAtt ExecutionRole.Arn
+      TaskRoleArn: !GetAtt TaskRole.Arn
+      ContainerDefinitions:
+        - Name: api
+          Image: !Sub
+            - "${Uri}:${ImageTag}"
+            - Uri: { "Fn::ImportValue": !Sub "${EcrStackName}-RepositoryUri" }
+          Essential: true
+          PortMappings: [{ ContainerPort: 8080, Protocol: tcp }]
+          ReadonlyRootFilesystem: false
+          Environment:
+            - { Name: STORAGE, Value: dynamodb }
+            - { Name: TABLE_NAME, Value: { "Fn::ImportValue": !Sub "${DataStackName}-BookingsTable" } }
+            - { Name: PUBLISH_EVENTS, Value: !Ref PublishEvents }
+            - { Name: METRICS_ENABLED, Value: "1" }
+            - { Name: APP_VERSION, Value: !Ref ImageTag }
+            - { Name: AWS_DEFAULT_REGION, Value: !Ref AWS::Region }
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref LogGroup
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: api
+          StopTimeout: 30
+
+  AlbSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Internet to the RoomBook container ALB
+      VpcId: { "Fn::ImportValue": !Sub "${NetworkStackName}-VpcId" }
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0 }
+
+  TaskSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Tasks accept 8080 only from the ALB
+      VpcId: { "Fn::ImportValue": !Sub "${NetworkStackName}-VpcId" }
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 8080, ToPort: 8080, SourceSecurityGroupId: !Ref AlbSecurityGroup }
+
+  LoadBalancer:
+    Type: AWS::ElasticLoadBalancingV2::LoadBalancer
+    Properties:
+      Scheme: internet-facing
+      Subnets: !Split [",", { "Fn::ImportValue": !Sub "${NetworkStackName}-PublicSubnets" }]
+      SecurityGroups: [!Ref AlbSecurityGroup]
+
+  TargetGroup:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      VpcId: { "Fn::ImportValue": !Sub "${NetworkStackName}-VpcId" }
+      TargetType: ip                     # Fargate tasks register by IP
+      Protocol: HTTP
+      Port: 8080
+      HealthCheckPath: /health
+      HealthCheckIntervalSeconds: 10
+      HealthyThresholdCount: 2
+      TargetGroupAttributes:
+        - { Key: deregistration_delay.timeout_seconds, Value: "30" }
+
+  Listener:
+    Type: AWS::ElasticLoadBalancingV2::Listener
+    Properties:
+      LoadBalancerArn: !Ref LoadBalancer
+      Port: 80
+      Protocol: HTTP
+      DefaultActions: [{ Type: forward, TargetGroupArn: !Ref TargetGroup }]
+
+  Service:
+    Type: AWS::ECS::Service
+    DependsOn: Listener
+    Properties:
+      Cluster: !Ref Cluster
+      TaskDefinition: !Ref TaskDefinition
+      LaunchType: FARGATE
+      DesiredCount: !Ref DesiredCount
+      EnableExecuteCommand: true
+      HealthCheckGracePeriodSeconds: 30
+      DeploymentConfiguration:
+        MinimumHealthyPercent: 100
+        MaximumPercent: 200
+        DeploymentCircuitBreaker: { Enable: true, Rollback: true }
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: !If [Public, ENABLED, DISABLED]
+          SecurityGroups: [!Ref TaskSecurityGroup]
+          Subnets: !Split
+            - ","
+            - !If
+              - Public
+              - { "Fn::ImportValue": !Sub "${NetworkStackName}-PublicSubnets" }
+              - { "Fn::ImportValue": !Sub "${NetworkStackName}-PrivateSubnets" }
+      LoadBalancers:
+        - { ContainerName: api, ContainerPort: 8080, TargetGroupArn: !Ref TargetGroup }
+      Tags: [{ Key: Project, Value: RoomBook }]
+
+  ScalableTarget:
+    Type: AWS::ApplicationAutoScaling::ScalableTarget
+    Properties:
+      ServiceNamespace: ecs
+      ScalableDimension: ecs:service:DesiredCount
+      ResourceId: !Sub "service/${Cluster}/${Service.Name}"
+      MinCapacity: 1
+      MaxCapacity: 4
+
+  CpuScaling:
+    Type: AWS::ApplicationAutoScaling::ScalingPolicy
+    Properties:
+      PolicyName: cpu-60
+      PolicyType: TargetTrackingScaling
+      ScalingTargetId: !Ref ScalableTarget
+      TargetTrackingScalingPolicyConfiguration:
+        PredefinedMetricSpecification: { PredefinedMetricType: ECSServiceAverageCPUUtilization }
+        TargetValue: 60
+        ScaleInCooldown: 120
+        ScaleOutCooldown: 60
+
+Outputs:
+  ServiceUrl:
+    Value: !Sub "http://${LoadBalancer.DNSName}"
+  ClusterName:
+    Value: !Ref Cluster
+    Export: { Name: !Sub "${AWS::StackName}-ClusterName" }
+  ServiceName:
+    Value: !GetAtt Service.Name
+    Export: { Name: !Sub "${AWS::StackName}-ServiceName" }
+  TaskDefinitionArn:
+    Value: !Ref TaskDefinition
+  LogGroupName:
+    Value: !Ref LogGroup
+    Export: { Name: !Sub "${AWS::StackName}-LogGroup" }
+  LoadBalancerFullName:
+    Value: !GetAtt LoadBalancer.LoadBalancerFullName
+    Export: { Name: !Sub "${AWS::StackName}-AlbFullName" }
+  TargetGroupFullName:
+    Value: !GetAtt TargetGroup.TargetGroupFullName
+    Export: { Name: !Sub "${AWS::StackName}-TgFullName" }

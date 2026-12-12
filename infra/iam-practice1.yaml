@@ -1,0 +1,98 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  Practice 1 - IAM group, user and role with least-privilege policies, and an application
+  secret in Secrets Manager. The user can do exactly one thing: assume the role.
+  The role can do exactly one thing: read this one secret.
+
+Parameters:
+  UserName:
+    Type: String
+    Default: malika-dev
+  SecretName:
+    Type: String
+    Default: roombook/dev/app-secret
+
+Resources:
+  AppSecret:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Name: !Ref SecretName
+      Description: Demo application secret for RoomBook (generated, never typed by a human)
+      GenerateSecretString:
+        SecretStringTemplate: '{"username": "roombook_app"}'
+        GenerateStringKey: password
+        PasswordLength: 24
+        ExcludePunctuation: true
+
+  DevelopersGroup:
+    Type: AWS::IAM::Group
+    Properties:
+      GroupName: !Sub "${AWS::StackName}-developers"
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/AWSCloudShellFullAccess   # work in CloudShell: no access keys on a laptop
+      Policies:
+        - PolicyName: assume-secret-reader-role-only
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: AssumeOnlyThisRole
+                Effect: Allow
+                Action: sts:AssumeRole
+                Resource: !GetAtt SecretReaderRole.Arn
+              - Sid: ManageOwnMfaDevice
+                Effect: Allow
+                Action:
+                  - iam:CreateVirtualMFADevice
+                  - iam:EnableMFADevice
+                  - iam:ListMFADevices
+                  - iam:ResyncMFADevice
+                Resource:
+                  - !Sub "arn:aws:iam::${AWS::AccountId}:mfa/*"
+                  - !Sub "arn:aws:iam::${AWS::AccountId}:user/${UserName}"
+
+  DevUser:
+    Type: AWS::IAM::User
+    Properties:
+      UserName: !Ref UserName
+      Groups:
+        - !Ref DevelopersGroup
+      Tags:
+        - Key: Project
+          Value: RoomBook
+
+  SecretReaderRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "${AWS::StackName}-secret-reader"
+      Description: Read the RoomBook app secret. Assumed by the developer user from the CLI.
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              AWS: !Sub "arn:aws:iam::${AWS::AccountId}:root"
+            Action: sts:AssumeRole
+            Condition:
+              ArnEquals:
+                aws:PrincipalArn: !Sub "arn:aws:iam::${AWS::AccountId}:user/${UserName}"
+      Policies:
+        - PolicyName: read-one-secret
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - secretsmanager:GetSecretValue
+                  - secretsmanager:DescribeSecret
+                Resource: !Ref AppSecret
+
+Outputs:
+  UserName:
+    Value: !Ref DevUser
+  GroupName:
+    Value: !Ref DevelopersGroup
+  RoleArn:
+    Value: !GetAtt SecretReaderRole.Arn
+  SecretArn:
+    Value: !Ref AppSecret

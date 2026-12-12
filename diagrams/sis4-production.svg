@@ -1,0 +1,170 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="1000" viewBox="0 0 1560 1000" font-family="DejaVu Sans, Arial, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#374151"/></marker></defs><rect width="100%" height="100%" fill="#ffffff"/><text x="24" y="38" font-size="22" font-weight="700" text-anchor="start" fill="#1d2433">SIS 4 — Production discipline: pipeline, observability, cost</text>
+<rect x="20" y="62" width="520" height="330" rx="10" fill="none" stroke="#3949ab" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="30" y="81" font-size="13" font-weight="600" text-anchor="start" fill="#3949ab">GitHub</text>
+<rect x="40" y="105" width="140" height="64" rx="8" fill="#f3f4f6" stroke="#4b5563" stroke-width="2"/>
+<text x="110.0" y="133.0" font-size="14" font-weight="700" text-anchor="middle" fill="#111827">git push</text>
+<text x="110.0" y="150.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">main branch</text>
+<circle cx="40" cy="105" r="10" fill="#1d2433"/>
+<text x="40" y="109.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">1</text>
+<rect x="210" y="105" width="150" height="64" rx="8" fill="#eef2ff" stroke="#3949ab" stroke-width="2"/>
+<text x="285.0" y="133.0" font-size="14" font-weight="700" text-anchor="middle" fill="#111827">job test</text>
+<text x="285.0" y="150.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">pytest · cfn-lint</text>
+<circle cx="210" cy="105" r="10" fill="#1d2433"/>
+<text x="210" y="109.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">2</text>
+<rect x="390" y="105" width="130" height="64" rx="8" fill="#eef2ff" stroke="#3949ab" stroke-width="2"/>
+<text x="455.0" y="133.0" font-size="14" font-weight="700" text-anchor="middle" fill="#111827">job deploy</text>
+<text x="455.0" y="150.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">env production</text>
+<circle cx="390" cy="105" r="10" fill="#1d2433"/>
+<text x="390" y="109.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">3</text>
+<rect x="210" y="240" width="310" height="120" rx="8" fill="#fdecec" stroke="#c62828" stroke-width="2"/>
+<text x="365.0" y="272.0" font-size="14" font-weight="700" text-anchor="middle" fill="#111827">OIDC token -&gt; STS</text>
+<text x="365.0" y="289.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">AssumeRoleWithWebIdentity</text>
+<text x="365.0" y="304.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">role roombook-github-deploy</text>
+<text x="365.0" y="319.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">aud = sts.amazonaws.com</text>
+<text x="365.0" y="334.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">sub = repo + environment:production</text>
+<circle cx="210" cy="240" r="10" fill="#1d2433"/>
+<text x="210" y="244.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">4</text>
+<rect x="570" y="62" width="970" height="735" rx="10" fill="none" stroke="#374151" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="580" y="81" font-size="13" font-weight="600" text-anchor="start" fill="#374151">AWS · us-east-1</text>
+<rect x="600" y="105" width="200" height="70" rx="8" fill="#fff4e5" stroke="#e07b00" stroke-width="2"/>
+<text x="700.0" y="136.0" font-size="14" font-weight="700" text-anchor="middle" fill="#111827">ECR</text>
+<text x="700.0" y="153.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">push :&lt;commit SHA&gt;</text>
+<circle cx="600" cy="105" r="10" fill="#1d2433"/>
+<text x="600" y="109.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">5</text>
+<rect x="840" y="105" width="230" height="70" rx="8" fill="#e8f6f8" stroke="#00838f" stroke-width="2"/>
+<text x="955.0" y="128.0" font-size="14" font-weight="700" text-anchor="middle" fill="#111827">CloudFormation</text>
+<text x="955.0" y="145.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">change set via</text>
+<text x="955.0" y="160.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">roombook-cfn-execution role</text>
+<circle cx="840" cy="105" r="10" fill="#1d2433"/>
+<text x="840" y="109.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">6</text>
+<rect x="1110" y="105" width="230" height="70" rx="8" fill="#fff4e5" stroke="#e07b00" stroke-width="2"/>
+<text x="1225.0" y="128.0" font-size="14" font-weight="700" text-anchor="middle" fill="#111827">ECS service</text>
+<text x="1225.0" y="145.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">new revision · circuit</text>
+<text x="1225.0" y="160.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">breaker rollback</text>
+<circle cx="1110" cy="105" r="10" fill="#1d2433"/>
+<text x="1110" y="109.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">7</text>
+<rect x="1370" y="105" width="150" height="70" rx="8" fill="#eef2ff" stroke="#3949ab" stroke-width="2"/>
+<text x="1445.0" y="136.0" font-size="14" font-weight="700" text-anchor="middle" fill="#111827">Smoke test</text>
+<text x="1445.0" y="153.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">/api/info version</text>
+<rect x="590" y="230" width="930" height="260" rx="10" fill="#f7fcfd" stroke="#00838f" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="600" y="249" font-size="13" font-weight="600" text-anchor="start" fill="#00838f">Signals</text>
+<rect x="610" y="270" width="210" height="90" rx="8" fill="#e8f6f8" stroke="#00838f" stroke-width="2"/>
+<text x="715.0" y="303.0" font-size="14" font-weight="700" text-anchor="middle" fill="#111827">Structured logs</text>
+<text x="715.0" y="320.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">JSON · correlationId</text>
+<text x="715.0" y="335.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">retention 14 days</text>
+<circle cx="610" cy="270" r="10" fill="#1d2433"/>
+<text x="610" y="274.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">8</text>
+<rect x="840" y="270" width="210" height="90" rx="8" fill="#e8f6f8" stroke="#00838f" stroke-width="2"/>
+<text x="945.0" y="303.0" font-size="14" font-weight="700" text-anchor="middle" fill="#111827">Custom metrics</text>
+<text x="945.0" y="320.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">namespace RoomBook</text>
+<text x="945.0" y="335.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">dimension Service only</text>
+<circle cx="840" cy="270" r="10" fill="#1d2433"/>
+<text x="840" y="274.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">9</text>
+<rect x="1070" y="270" width="210" height="90" rx="8" fill="#e8f6f8" stroke="#00838f" stroke-width="2"/>
+<text x="1175.0" y="303.0" font-size="14" font-weight="700" text-anchor="middle" fill="#111827">X-Ray traces</text>
+<text x="1175.0" y="320.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">Lambda + Step Functions</text>
+<text x="1175.0" y="335.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">Tracing: Active</text>
+<circle cx="1070" cy="270" r="10" fill="#1d2433"/>
+<text x="1070" y="274.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">10</text>
+<rect x="1300" y="270" width="200" height="90" rx="8" fill="#e8f6f8" stroke="#00838f" stroke-width="2"/>
+<text x="1400.0" y="311.0" font-size="14" font-weight="700" text-anchor="middle" fill="#111827">AWS metrics</text>
+<text x="1400.0" y="328.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">ALB · ECS · Lambda · SQS</text>
+<rect x="610" y="390" width="440" height="80" rx="8" fill="#e8f6f8" stroke="#00838f" stroke-width="2"/>
+<text x="830.0" y="426.0" font-size="14" font-weight="700" text-anchor="middle" fill="#111827">Logs Insights saved queries</text>
+<text x="830.0" y="443.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">errors-by-type · p95-latency-by-route</text>
+<rect x="1070" y="390" width="430" height="80" rx="8" fill="#e8f6f8" stroke="#00838f" stroke-width="2"/>
+<text x="1285.0" y="426.0" font-size="14" font-weight="700" text-anchor="middle" fill="#111827">Dashboard</text>
+<text x="1285.0" y="443.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">alarm status · traffic · errors · latency · saturation</text>
+<circle cx="1070" cy="390" r="10" fill="#1d2433"/>
+<text x="1070" y="394.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">11</text>
+<rect x="610" y="530" width="300" height="90" rx="8" fill="#e8f6f8" stroke="#00838f" stroke-width="2"/>
+<text x="760.0" y="563.0" font-size="14" font-weight="700" text-anchor="middle" fill="#111827">Alarms on symptoms</text>
+<text x="760.0" y="580.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">ALB 5xx · p95 latency</text>
+<text x="760.0" y="595.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">DLQ depth · Lambda errors</text>
+<circle cx="610" cy="530" r="10" fill="#1d2433"/>
+<text x="610" y="534.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">12</text>
+<rect x="950" y="530" width="220" height="90" rx="8" fill="#fdebf3" stroke="#c2185b" stroke-width="2"/>
+<text x="1060.0" y="571.0" font-size="14" font-weight="700" text-anchor="middle" fill="#111827">SNS topic</text>
+<text x="1060.0" y="588.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">e-mail to the owner</text>
+<rect x="610" y="670" width="300" height="90" rx="8" fill="#e8f6f8" stroke="#00838f" stroke-width="2"/>
+<text x="760.0" y="703.0" font-size="14" font-weight="700" text-anchor="middle" fill="#111827">Budget + cost tags</text>
+<text x="760.0" y="720.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">10 $/month · 50/100/80 %</text>
+<text x="760.0" y="735.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">Project · Environment · Owner</text>
+<circle cx="610" cy="670" r="10" fill="#1d2433"/>
+<text x="610" y="674.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">13</text>
+<rect x="950" y="670" width="260" height="90" rx="8" fill="#f3f4f6" stroke="#4b5563" stroke-width="2"/>
+<text x="1080.0" y="703.0" font-size="14" font-weight="700" text-anchor="middle" fill="#111827">Cost estimate</text>
+<text x="1080.0" y="720.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">~83 $/month at 100k req</text>
+<text x="1080.0" y="735.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">79 $ fixed (NAT, ALB, Fargate)</text>
+<circle cx="950" cy="670" r="10" fill="#1d2433"/>
+<text x="950" y="674.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">14</text>
+<path d="M 180 137 L 210 137" fill="none" stroke="#374151" stroke-width="1.8" marker-end="url(#ah)"/>
+<path d="M 360 137 L 390 137" fill="none" stroke="#374151" stroke-width="1.8" marker-end="url(#ah)"/>
+<path d="M 455 169 L 455 240" fill="none" stroke="#374151" stroke-width="1.8" marker-end="url(#ah)"/>
+<path d="M 520 300 L 560 300 L 560 140 L 600 140" fill="none" stroke="#374151" stroke-width="1.8" marker-end="url(#ah)"/>
+<rect x="523.5" y="217" width="73" height="18" rx="4" fill="#ffffff" opacity="0.92"/>
+<text x="560" y="230" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">temp keys</text>
+<path d="M 800 140 L 840 140" fill="none" stroke="#374151" stroke-width="1.8" marker-end="url(#ah)"/>
+<path d="M 1070 140 L 1110 140" fill="none" stroke="#374151" stroke-width="1.8" marker-end="url(#ah)"/>
+<path d="M 1340 140 L 1370 140" fill="none" stroke="#374151" stroke-width="1.8" marker-end="url(#ah)"/>
+<path d="M 1210 175 L 1210 230" fill="none" stroke="#374151" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#ah)"/>
+<path d="M 760 490 L 760 530" fill="none" stroke="#374151" stroke-width="1.8" marker-end="url(#ah)"/>
+<path d="M 910 575 L 950 575" fill="none" stroke="#374151" stroke-width="1.8" marker-end="url(#ah)"/>
+<rect x="20" y="410" width="530" height="488" rx="10" fill="#fafafa" stroke="#d1d5db"/>
+<text x="34" y="436" font-size="15" font-weight="700" text-anchor="start" fill="#1d2433">Why each component is there</text>
+<circle cx="39" cy="456" r="10" fill="#1d2433"/>
+<text x="39" y="460.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">1</text>
+<text x="58" y="460" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433">Every push to main starts the pipeline; pull requests only run tests.</text>
+<text x="58" y="476" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433"></text>
+<circle cx="39" cy="488" r="10" fill="#1d2433"/>
+<text x="39" y="492.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">2</text>
+<text x="58" y="492" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433">Tests and template lint run before any AWS access.</text>
+<text x="58" y="508" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433"></text>
+<circle cx="39" cy="520" r="10" fill="#1d2433"/>
+<text x="39" y="524.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">3</text>
+<text x="58" y="524" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433">Deploy job runs only in the 'production' GitHub environment.</text>
+<text x="58" y="540" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433"></text>
+<circle cx="39" cy="552" r="10" fill="#1d2433"/>
+<text x="39" y="556.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">4</text>
+<text x="58" y="556" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433">OIDC: no stored keys; 1-hour credentials for this repo and environment only.</text>
+<text x="58" y="572" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433"></text>
+<circle cx="39" cy="584" r="10" fill="#1d2433"/>
+<text x="39" y="588.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">5</text>
+<text x="58" y="588" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433">Image tag = commit SHA in an immutable repo.</text>
+<text x="58" y="604" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433"></text>
+<circle cx="39" cy="616" r="10" fill="#1d2433"/>
+<text x="39" y="620.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">6</text>
+<text x="58" y="620" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433">The template stays the single source of truth.</text>
+<text x="58" y="636" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433"></text>
+<circle cx="39" cy="648" r="10" fill="#1d2433"/>
+<text x="39" y="652.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">7</text>
+<text x="58" y="652" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433">Failed health checks roll the service back automatically.</text>
+<text x="58" y="668" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433"></text>
+<circle cx="39" cy="680" r="10" fill="#1d2433"/>
+<text x="39" y="684.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">8</text>
+<text x="58" y="684" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433">One JSON line per event; never print(event).</text>
+<text x="58" y="700" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433"></text>
+<circle cx="39" cy="712" r="10" fill="#1d2433"/>
+<text x="39" y="716.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">9</text>
+<text x="58" y="716" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433">Few dimensions keep metrics cheap.</text>
+<text x="58" y="732" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433"></text>
+<circle cx="39" cy="744" r="10" fill="#1d2433"/>
+<text x="39" y="748.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">10</text>
+<text x="58" y="748" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433">Traces show where time goes across services.</text>
+<text x="58" y="764" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433"></text>
+<circle cx="39" cy="776" r="10" fill="#1d2433"/>
+<text x="39" y="780.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">11</text>
+<text x="58" y="780" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433">One screen for the live demo, alarms on top.</text>
+<text x="58" y="796" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433"></text>
+<circle cx="39" cy="808" r="10" fill="#1d2433"/>
+<text x="39" y="812.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">12</text>
+<text x="58" y="812" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433">Alarms on what users feel, sent by e-mail.</text>
+<text x="58" y="828" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433"></text>
+<circle cx="39" cy="840" r="10" fill="#1d2433"/>
+<text x="39" y="844.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">13</text>
+<text x="58" y="844" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433">Budget alerts and tags make cost visible per environment.</text>
+<text x="58" y="860" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433"></text>
+<circle cx="39" cy="872" r="10" fill="#1d2433"/>
+<text x="39" y="876.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">14</text>
+<text x="58" y="876" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433">Documented estimate, method from week 13.</text>
+<text x="58" y="892" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433"></text></svg>

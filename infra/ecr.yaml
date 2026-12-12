@@ -1,0 +1,36 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  Practice 6 / SIS 3 - private ECR repository for the RoomBook image. Tags are IMMUTABLE
+  (a tag is a commit SHA and can never point to different code), images are scanned on push,
+  and a lifecycle policy keeps the repository small.
+
+Resources:
+  Repository:
+    Type: AWS::ECR::Repository
+    Properties:
+      ImageTagMutability: IMMUTABLE
+      ImageScanningConfiguration: { ScanOnPush: true }
+      EncryptionConfiguration: { EncryptionType: AES256 }
+      EmptyOnDelete: true
+      LifecyclePolicy:
+        LifecyclePolicyText: |
+          {"rules": [
+            {"rulePriority": 1, "description": "untagged images: delete after 1 day",
+             "selection": {"tagStatus": "untagged", "countType": "sinceImagePushed", "countUnit": "days", "countNumber": 1},
+             "action": {"type": "expire"}},
+            {"rulePriority": 2, "description": "keep only the last 10 images",
+             "selection": {"tagStatus": "any", "countType": "imageCountMoreThan", "countNumber": 10},
+             "action": {"type": "expire"}}
+          ]}
+      Tags: [{ Key: Project, Value: RoomBook }]
+
+Outputs:
+  RepositoryName:
+    Value: !Ref Repository
+    Export: { Name: !Sub "${AWS::StackName}-RepositoryName" }
+  RepositoryUri:
+    Value: !GetAtt Repository.RepositoryUri
+    Export: { Name: !Sub "${AWS::StackName}-RepositoryUri" }
+  RepositoryArn:
+    Value: !GetAtt Repository.Arn
+    Export: { Name: !Sub "${AWS::StackName}-RepositoryArn" }

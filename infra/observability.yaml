@@ -1,0 +1,183 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  Practice 8 / SIS 4 - observability for RoomBook: alarms on symptoms with SNS e-mail,
+  one dashboard (traffic, errors, latency, saturation + alarm status), saved Logs Insights
+  queries. Tracing is enabled in the serverless and messaging stacks (Tracing: Active).
+  The cost budget lives in the baseline stack.
+
+Parameters:
+  AppStackName:
+    Type: String
+    Default: roombook-prod-app
+  MessagingStackName:
+    Type: String
+    Default: roombook-prod-messaging
+  ServerlessStackName:
+    Type: String
+    Default: roombook-prod-serverless
+  AlertEmail:
+    Type: String
+    AllowedPattern: ".+@.+"
+
+Resources:
+  AlertsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      Subscription: [{ Protocol: email, Endpoint: !Ref AlertEmail }]
+
+  Alb5xxAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "${AWS::StackName}-api-5xx"
+      AlarmDescription: Users get server errors from the RoomBook API (5 or more 5xx in 5 minutes)
+      Namespace: AWS/ApplicationELB
+      MetricName: HTTPCode_Target_5XX_Count
+      Dimensions:
+        - Name: LoadBalancer
+          Value: { "Fn::ImportValue": !Sub "${AppStackName}-AlbFullName" }
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 5
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertsTopic]
+      OKActions: [!Ref AlertsTopic]
+
+  LatencyAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "${AWS::StackName}-api-p95-latency"
+      AlarmDescription: p95 response time above 1 second for 3 minutes
+      Namespace: AWS/ApplicationELB
+      MetricName: TargetResponseTime
+      Dimensions:
+        - Name: LoadBalancer
+          Value: { "Fn::ImportValue": !Sub "${AppStackName}-AlbFullName" }
+      ExtendedStatistic: p95
+      Period: 60
+      EvaluationPeriods: 3
+      Threshold: 1
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertsTopic]
+
+  DlqAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "${AWS::StackName}-notifications-dlq"
+      AlarmDescription: A booking confirmation failed 5 times and waits in the DLQ
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions:
+        - Name: QueueName
+          Value: { "Fn::ImportValue": !Sub "${MessagingStackName}-DlqName" }
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertsTopic]
+      OKActions: [!Ref AlertsTopic]
+
+  ApiLambdaErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "${AWS::StackName}-lambda-api-errors"
+      AlarmDescription: The serverless API function is failing
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: { "Fn::ImportValue": !Sub "${ServerlessStackName}-ApiFunction" }
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 3
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertsTopic]
+
+  ErrorsByTypeQuery:
+    Type: AWS::Logs::QueryDefinition
+    Properties:
+      Name: RoomBook/errors-by-type
+      LogGroupNames:
+        - { "Fn::ImportValue": !Sub "${AppStackName}-LogGroup" }
+        - !Sub
+          - "/aws/lambda/${Fn}"
+          - Fn: { "Fn::ImportValue": !Sub "${ServerlessStackName}-ApiFunction" }
+        - !Sub
+          - "/aws/lambda/${Fn}"
+          - Fn: { "Fn::ImportValue": !Sub "${MessagingStackName}-ConsumerFunction" }
+      QueryString: |
+        fields @timestamp, level, errorType, msg, correlationId
+        | filter level in ["ERROR", "WARN"]
+        | stats count(*) as errors by errorType
+        | sort errors desc
+
+  LatencyByRouteQuery:
+    Type: AWS::Logs::QueryDefinition
+    Properties:
+      Name: RoomBook/p95-latency-by-route
+      LogGroupNames:
+        - { "Fn::ImportValue": !Sub "${AppStackName}-LogGroup" }
+      QueryString: |
+        filter msg = "request"
+        | stats count(*) as requests, pct(latencyMs, 95) as p95_ms, avg(latencyMs) as avg_ms by method, route
+        | sort p95_ms desc
+
+  Dashboard:
+    Type: AWS::CloudWatch::Dashboard
+    Properties:
+      DashboardName: !Sub "${AWS::StackName}-roombook"
+      DashboardBody: !Sub
+        - |
+          {
+            "start": "-PT3H",
+            "widgets": [
+              {"type":"alarm","x":0,"y":0,"width":24,"height":3,"properties":{"title":"Alarm status","alarms":[
+                "${Alb5xxAlarm.Arn}","${LatencyAlarm.Arn}","${DlqAlarm.Arn}","${ApiLambdaErrorsAlarm.Arn}"]}},
+              {"type":"metric","x":0,"y":3,"width":8,"height":6,"properties":{"title":"Traffic - requests","region":"${AWS::Region}","stat":"Sum","period":60,
+                "metrics":[["AWS/ApplicationELB","RequestCount","LoadBalancer","${Alb}",{"label":"Container API (ALB)"}],
+                           ["AWS/Lambda","Invocations","FunctionName","${ApiFn}",{"label":"Serverless API (Lambda)"}]]}},
+              {"type":"metric","x":8,"y":3,"width":8,"height":6,"properties":{"title":"Errors","region":"${AWS::Region}","stat":"Sum","period":60,
+                "metrics":[["AWS/ApplicationELB","HTTPCode_Target_5XX_Count","LoadBalancer","${Alb}",{"label":"ALB target 5xx"}],
+                           ["AWS/Lambda","Errors","FunctionName","${ApiFn}",{"label":"API Lambda errors"}],
+                           ["AWS/Lambda","Errors","FunctionName","${ConsumerFn}",{"label":"Consumer errors"}],
+                           ["AWS/SQS","ApproximateNumberOfMessagesVisible","QueueName","${Dlq}",{"label":"DLQ depth","stat":"Maximum"}]]}},
+              {"type":"metric","x":16,"y":3,"width":8,"height":6,"properties":{"title":"Latency p95 (seconds / ms)","region":"${AWS::Region}","period":60,
+                "metrics":[["AWS/ApplicationELB","TargetResponseTime","LoadBalancer","${Alb}",{"stat":"p95","label":"ALB p95 (s)"}],
+                           ["AWS/Lambda","Duration","FunctionName","${ApiFn}",{"stat":"p95","label":"API Lambda p95 (ms)","yAxis":"right"}]]}},
+              {"type":"metric","x":0,"y":9,"width":8,"height":6,"properties":{"title":"Saturation","region":"${AWS::Region}","stat":"Average","period":60,
+                "metrics":[["AWS/ECS","CPUUtilization","ClusterName","${Cluster}","ServiceName","${Service}",{"label":"ECS CPU %"}],
+                           ["AWS/ECS","MemoryUtilization","ClusterName","${Cluster}","ServiceName","${Service}",{"label":"ECS memory %"}],
+                           ["AWS/SQS","ApproximateAgeOfOldestMessage","QueueName","${Queue}",{"label":"Queue oldest msg (s)","stat":"Maximum","yAxis":"right"}]]}},
+              {"type":"metric","x":8,"y":9,"width":8,"height":6,"properties":{"title":"Business - custom metrics (RoomBook)","region":"${AWS::Region}","stat":"Sum","period":300,
+                "metrics":[["RoomBook","BookingsCreated","Service","api"],
+                           ["RoomBook","BookingRequests","Service","roombook"],
+                           ["RoomBook","NotificationsSent","Service","consumer"],
+                           ["RoomBook","DuplicatesSkipped","Service","consumer"]]}},
+              {"type":"log","x":16,"y":9,"width":8,"height":6,"properties":{"title":"Latest errors","region":"${AWS::Region}","view":"table",
+                "query":"SOURCE '${AppLogs}' | fields @timestamp, level, msg, errorType | filter level = 'ERROR' | sort @timestamp desc | limit 20"}}
+            ]
+          }
+        - Alb: { "Fn::ImportValue": !Sub "${AppStackName}-AlbFullName" }
+          Cluster: { "Fn::ImportValue": !Sub "${AppStackName}-ClusterName" }
+          Service: { "Fn::ImportValue": !Sub "${AppStackName}-ServiceName" }
+          AppLogs: { "Fn::ImportValue": !Sub "${AppStackName}-LogGroup" }
+          ApiFn: { "Fn::ImportValue": !Sub "${ServerlessStackName}-ApiFunction" }
+          ConsumerFn: { "Fn::ImportValue": !Sub "${MessagingStackName}-ConsumerFunction" }
+          Queue: { "Fn::ImportValue": !Sub "${MessagingStackName}-QueueName" }
+          Dlq: { "Fn::ImportValue": !Sub "${MessagingStackName}-DlqName" }
+
+Outputs:
+  DashboardUrl:
+    Value: !Sub "https://${AWS::Region}.console.aws.amazon.com/cloudwatch/home?region=${AWS::Region}#dashboards/dashboard/${AWS::StackName}-roombook"
+  AlertsTopicArn:
+    Value: !Ref AlertsTopic
+  Alb5xxAlarmName:
+    Value: !Ref Alb5xxAlarm
+  DlqAlarmName:
+    Value: !Ref DlqAlarm

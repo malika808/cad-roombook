@@ -1,0 +1,120 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  Practice 4 (and the data layer of SIS 2 / SIS 3).
+  1) DynamoDB table Bookings: PK roomId + SK slot, GSI ByUser (userId + slot), on-demand,
+     point-in-time recovery on. Every access pattern is a Query - no Scan.
+  2) Optional RDS PostgreSQL, Multi-AZ, in the PRIVATE subnets through a DB subnet group.
+     Only the app security group may connect (SG-to-SG rule). The master password is created
+     and stored by RDS in Secrets Manager - it never appears in the template or in code.
+     Set CreateRds=false after the practice to delete the database and stop paying for it.
+
+Metadata:
+  cfn-lint:
+    config:
+      ignore_checks: [W1030]   # AppSecurityGroupId may be empty when CreateRds=false
+
+Parameters:
+  NetworkStackName:
+    Type: String
+    Default: roombook-prod-network
+  AppSecurityGroupId:
+    Type: String
+    Default: ""
+    Description: Security group of the app (output AppSecurityGroupId of the SIS 1 stack)
+  CreateRds:
+    Type: String
+    AllowedValues: ["true", "false"]
+    Default: "false"
+  DbInstanceClass:
+    Type: String
+    Default: db.t4g.micro
+  DbEngineVersion:
+    Type: String
+    Default: ""
+    Description: Pin a PostgreSQL version for reproducibility (empty = current default)
+
+Conditions:
+  WithRds: !Equals [!Ref CreateRds, "true"]
+  PinVersion: !Not [!Equals [!Ref DbEngineVersion, ""]]
+
+Resources:
+  BookingsTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Retain
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: roomId, AttributeType: S }
+        - { AttributeName: slot, AttributeType: S }
+        - { AttributeName: userId, AttributeType: S }
+      KeySchema:
+        - { AttributeName: roomId, KeyType: HASH }
+        - { AttributeName: slot, KeyType: RANGE }
+      GlobalSecondaryIndexes:
+        - IndexName: ByUser
+          KeySchema:
+            - { AttributeName: userId, KeyType: HASH }
+            - { AttributeName: slot, KeyType: RANGE }
+          Projection: { ProjectionType: ALL }
+      PointInTimeRecoverySpecification: { PointInTimeRecoveryEnabled: true }
+      SSESpecification: { SSEEnabled: true }
+      Tags: [{ Key: Project, Value: RoomBook }]
+
+  DbSubnetGroup:
+    Type: AWS::RDS::DBSubnetGroup
+    Condition: WithRds
+    Properties:
+      DBSubnetGroupDescription: Private subnets in two AZs for RoomBook
+      SubnetIds: !Split [",", { "Fn::ImportValue": !Sub "${NetworkStackName}-PrivateSubnets" }]
+
+  DbSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Condition: WithRds
+    Properties:
+      GroupDescription: PostgreSQL only from the RoomBook app security group
+      VpcId: { "Fn::ImportValue": !Sub "${NetworkStackName}-VpcId" }
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 5432
+          ToPort: 5432
+          SourceSecurityGroupId: !Ref AppSecurityGroupId
+
+  Database:
+    Type: AWS::RDS::DBInstance
+    Condition: WithRds
+    DeletionPolicy: Delete          # lab setting; production would use Snapshot
+    UpdateReplacePolicy: Snapshot
+    Properties:
+      Engine: postgres
+      EngineVersion: !If [PinVersion, !Ref DbEngineVersion, !Ref AWS::NoValue]
+      DBInstanceClass: !Ref DbInstanceClass
+      DBName: roombook
+      AllocatedStorage: "20"
+      StorageType: gp3
+      StorageEncrypted: true
+      MultiAZ: true                  # synchronous standby in the second AZ, automatic failover
+      DBSubnetGroupName: !Ref DbSubnetGroup
+      VPCSecurityGroups: [!Ref DbSecurityGroup]
+      PubliclyAccessible: false
+      MasterUsername: roombook
+      ManageMasterUserPassword: true # RDS generates the password and keeps it in Secrets Manager
+      BackupRetentionPeriod: 7       # automated backups + point-in-time restore for 7 days
+      PreferredBackupWindow: "20:00-20:30"
+      DeletionProtection: false
+      AutoMinorVersionUpgrade: true
+      Tags: [{ Key: Project, Value: RoomBook }]
+
+Outputs:
+  BookingsTableName:
+    Value: !Ref BookingsTable
+    Export: { Name: !Sub "${AWS::StackName}-BookingsTable" }
+  BookingsTableArn:
+    Value: !GetAtt BookingsTable.Arn
+    Export: { Name: !Sub "${AWS::StackName}-BookingsTableArn" }
+  DbEndpoint:
+    Condition: WithRds
+    Value: !GetAtt Database.Endpoint.Address
+  DbSecretArn:
+    Condition: WithRds
+    Value: !GetAtt Database.MasterUserSecret.SecretArn

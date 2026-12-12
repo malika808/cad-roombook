@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="640" viewBox="0 0 1500 640" font-family="DejaVu Sans, Arial, sans-serif"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#374151"/></marker></defs><rect width="100%" height="100%" fill="#ffffff"/><text x="24" y="38" font-size="22" font-weight="700" text-anchor="start" fill="#1d2433">Practice 5 — BookingCreated: EventBridge -&gt; SQS -&gt; idempotent consumer</text>
+<rect x="25" y="120" width="190" height="70" rx="8" fill="#fdebf3" stroke="#c2185b" stroke-width="2"/>
+<text x="120.0" y="151.0" font-size="14" font-weight="700" text-anchor="middle" fill="#111827">Step Functions</text>
+<text x="120.0" y="168.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">Publish step (SIS 2)</text>
+<circle cx="25" cy="120" r="10" fill="#1d2433"/>
+<text x="25" y="124.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">1</text>
+<rect x="25" y="220" width="190" height="70" rx="8" fill="#fff4e5" stroke="#e07b00" stroke-width="2"/>
+<text x="120.0" y="251.0" font-size="14" font-weight="700" text-anchor="middle" fill="#111827">ECS API</text>
+<text x="120.0" y="268.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">PUBLISH_EVENTS=1 (SIS 3)</text>
+<rect x="25" y="320" width="190" height="70" rx="8" fill="#f3f4f6" stroke="#4b5563" stroke-width="2"/>
+<text x="120.0" y="351.0" font-size="14" font-weight="700" text-anchor="middle" fill="#111827">CLI put-events</text>
+<text x="120.0" y="368.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">demo script</text>
+<rect x="285" y="210" width="200" height="90" rx="8" fill="#fdebf3" stroke="#c2185b" stroke-width="2"/>
+<text x="385.0" y="235.0" font-size="14" font-weight="700" text-anchor="middle" fill="#111827">EventBridge</text>
+<text x="385.0" y="252.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">default bus · rule:</text>
+<text x="385.0" y="267.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">source roombook.*</text>
+<text x="385.0" y="282.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">detail-type BookingCreated</text>
+<circle cx="285" cy="210" r="10" fill="#1d2433"/>
+<text x="285" y="214.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">2</text>
+<rect x="285" y="420" width="200" height="70" rx="8" fill="#fdebf3" stroke="#c2185b" stroke-width="2"/>
+<text x="385.0" y="451.0" font-size="14" font-weight="700" text-anchor="middle" fill="#111827">Rule target DLQ</text>
+<text x="385.0" y="468.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">retry 10 times / 1 hour</text>
+<circle cx="285" cy="420" r="10" fill="#1d2433"/>
+<text x="285" y="424.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">3</text>
+<rect x="560" y="210" width="210" height="90" rx="8" fill="#fdebf3" stroke="#c2185b" stroke-width="2"/>
+<text x="665.0" y="235.0" font-size="14" font-weight="700" text-anchor="middle" fill="#111827">SQS Notifications</text>
+<text x="665.0" y="252.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">visibility 190 s</text>
+<text x="665.0" y="267.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">long polling 20 s</text>
+<text x="665.0" y="282.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">maxReceiveCount 5</text>
+<circle cx="560" cy="210" r="10" fill="#1d2433"/>
+<text x="560" y="214.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">4</text>
+<rect x="560" y="420" width="210" height="70" rx="8" fill="#fdebf3" stroke="#c2185b" stroke-width="2"/>
+<text x="665.0" y="451.0" font-size="14" font-weight="700" text-anchor="middle" fill="#111827">SQS DLQ</text>
+<text x="665.0" y="468.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">14 days retention</text>
+<circle cx="560" cy="420" r="10" fill="#1d2433"/>
+<text x="560" y="424.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">5</text>
+<rect x="845" y="200" width="220" height="110" rx="8" fill="#fff4e5" stroke="#e07b00" stroke-width="2"/>
+<text x="955.0" y="235.0" font-size="14" font-weight="700" text-anchor="middle" fill="#111827">Lambda consumer</text>
+<text x="955.0" y="252.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">batch 10 · window 5 s</text>
+<text x="955.0" y="267.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">ReportBatchItemFailures</text>
+<text x="955.0" y="282.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">max concurrency 2</text>
+<circle cx="845" cy="200" r="10" fill="#1d2433"/>
+<text x="845" y="204.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">6</text>
+<rect x="845" y="420" width="220" height="70" rx="8" fill="#e9f0fd" stroke="#2f5bd3" stroke-width="2"/>
+<text x="955.0" y="443.0" font-size="14" font-weight="700" text-anchor="middle" fill="#111827">ProcessedEvents</text>
+<text x="955.0" y="460.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">DynamoDB · key bookingId</text>
+<text x="955.0" y="475.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">TTL 7 days</text>
+<circle cx="845" cy="420" r="10" fill="#1d2433"/>
+<text x="845" y="424.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">7</text>
+<rect x="560" y="540" width="210" height="66" rx="8" fill="#e8f6f8" stroke="#00838f" stroke-width="2"/>
+<text x="665.0" y="569.0" font-size="14" font-weight="700" text-anchor="middle" fill="#111827">CloudWatch alarm</text>
+<text x="665.0" y="586.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">DLQ depth &gt; 0</text>
+<circle cx="560" cy="540" r="10" fill="#1d2433"/>
+<text x="560" y="544.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">8</text>
+<rect x="845" y="540" width="220" height="66" rx="8" fill="#fdebf3" stroke="#c2185b" stroke-width="2"/>
+<text x="955.0" y="569.0" font-size="14" font-weight="700" text-anchor="middle" fill="#111827">SNS -&gt; e-mail</text>
+<text x="955.0" y="586.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">AlertsTopic</text>
+<path d="M 215 155 L 250 155 L 250 255 L 285 255" fill="none" stroke="#374151" stroke-width="1.8" marker-end="url(#ah)"/>
+<path d="M 215 255 L 250 255 L 250 255 L 285 255" fill="none" stroke="#374151" stroke-width="1.8" marker-end="url(#ah)"/>
+<path d="M 215 355 L 250 355 L 250 255 L 285 255" fill="none" stroke="#374151" stroke-width="1.8" marker-end="url(#ah)"/>
+<path d="M 485 255 L 560 255" fill="none" stroke="#374151" stroke-width="1.8" marker-end="url(#ah)"/>
+<rect x="496.5" y="236.0" width="52" height="18" rx="4" fill="#ffffff" opacity="0.92"/>
+<text x="522.5" y="249.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">target</text>
+<path d="M 385 300 L 385 420" fill="none" stroke="#374151" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#ah)"/>
+<rect x="327.5" y="352" width="115" height="18" rx="4" fill="#ffffff" opacity="0.92"/>
+<text x="385" y="365" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">failed delivery</text>
+<path d="M 665 300 L 665 420" fill="none" stroke="#374151" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#ah)"/>
+<rect x="604.0" y="352" width="122" height="18" rx="4" fill="#ffffff" opacity="0.92"/>
+<text x="665" y="365" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">after 5 receives</text>
+<path d="M 770 255 L 845 255" fill="none" stroke="#374151" stroke-width="1.8" marker-end="url(#ah)"/>
+<rect x="788.5" y="236.0" width="38" height="18" rx="4" fill="#ffffff" opacity="0.92"/>
+<text x="807.5" y="249.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">poll</text>
+<path d="M 955 310 L 955 420" fill="none" stroke="#374151" stroke-width="1.8" marker-end="url(#ah)"/>
+<rect x="897.5" y="357" width="115" height="18" rx="4" fill="#ffffff" opacity="0.92"/>
+<text x="955" y="370" font-size="11.5" font-weight="400" text-anchor="middle" fill="#374151">conditional put</text>
+<path d="M 665 490 L 665 540" fill="none" stroke="#374151" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#ah)"/>
+<path d="M 770 573 L 845 573" fill="none" stroke="#374151" stroke-width="1.8" marker-end="url(#ah)"/>
+<rect x="1090" y="62" width="395" height="431" rx="10" fill="#fafafa" stroke="#d1d5db"/>
+<text x="1104" y="88" font-size="15" font-weight="700" text-anchor="start" fill="#1d2433">Why each component is there</text>
+<circle cx="1109" cy="108" r="10" fill="#1d2433"/>
+<text x="1109" y="112.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">1</text>
+<text x="1128" y="112" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433">Producers publish one domain event; they do not</text>
+<text x="1128" y="129" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433">know who listens.</text>
+<text x="1128" y="146" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433"></text>
+<circle cx="1109" cy="159" r="10" fill="#1d2433"/>
+<text x="1109" y="163.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">2</text>
+<text x="1128" y="163" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433">EventBridge routes by content. New consumers = new</text>
+<text x="1128" y="180" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433">rules, no producer change.</text>
+<text x="1128" y="197" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433"></text>
+<circle cx="1109" cy="210" r="10" fill="#1d2433"/>
+<text x="1109" y="214.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">3</text>
+<text x="1128" y="214" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433">If EventBridge cannot deliver, the event lands in</text>
+<text x="1128" y="231" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433">its own DLQ instead of being lost.</text>
+<text x="1128" y="248" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433"></text>
+<circle cx="1109" cy="261" r="10" fill="#1d2433"/>
+<text x="1109" y="265.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">4</text>
+<text x="1128" y="265" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433">The queue buffers spikes and retries. Visibility</text>
+<text x="1128" y="282" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433">&gt;= 6 x timeout + window.</text>
+<text x="1128" y="299" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433"></text>
+<circle cx="1109" cy="312" r="10" fill="#1d2433"/>
+<text x="1109" y="316.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">5</text>
+<text x="1128" y="316" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433">Messages that failed 5 times wait here 14 days for</text>
+<text x="1128" y="333" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433">a fix and redrive.</text>
+<text x="1128" y="350" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433"></text>
+<circle cx="1109" cy="363" r="10" fill="#1d2433"/>
+<text x="1109" y="367.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">6</text>
+<text x="1128" y="367" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433">Only failed messages return to the queue;</text>
+<text x="1128" y="384" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433">concurrency cap protects downstream.</text>
+<text x="1128" y="401" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433"></text>
+<circle cx="1109" cy="414" r="10" fill="#1d2433"/>
+<text x="1109" y="418.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">7</text>
+<text x="1128" y="418" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433">Dedup key = bookingId. A second delivery finds the</text>
+<text x="1128" y="435" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433">key and is skipped.</text>
+<text x="1128" y="452" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433"></text>
+<circle cx="1109" cy="465" r="10" fill="#1d2433"/>
+<text x="1109" y="469.5" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">8</text>
+<text x="1128" y="469" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433">Every async arrow has a DLQ and an alarm.</text>
+<text x="1128" y="486" font-size="12" font-weight="400" text-anchor="start" fill="#1d2433"></text></svg>

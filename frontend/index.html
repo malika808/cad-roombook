@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RoomBook</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>RoomBook</h1>
+    <p class="lead">Book a KBTU study room for one hour. Static files come from a private S3 bucket through CloudFront.</p>
+
+    <section class="card">
+      <h2>New booking</h2>
+      <form id="book">
+        <label>Room <select name="roomId" id="rooms"></select></label>
+        <label>Date <input type="date" name="date" required></label>
+        <label>Hour <input type="number" name="hour" min="8" max="21" value="10" required></label>
+        <label>E-mail <input type="email" name="userId" placeholder="you@kbtu.kz" required></label>
+        <button type="submit">Book</button>
+      </form>
+      <p id="status" role="status"></p>
+    </section>
+
+    <section class="card">
+      <h2>My bookings</h2>
+      <form id="mine">
+        <label>E-mail <input type="email" name="user" required></label>
+        <button type="submit">Show</button>
+      </form>
+      <ul id="list"></ul>
+    </section>
+
+    <footer id="api"></footer>
+  </main>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

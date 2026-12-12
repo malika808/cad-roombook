@@ -1,0 +1,188 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Practice 5 (part of SIS 3) - event-driven integration.
+  Domain event BookingCreated (published by the API and by the Step Functions workflow on the
+  default EventBridge bus) -> rule -> SQS queue (with a DLQ) -> idempotent Lambda consumer.
+  Every asynchronous arrow has a DLQ and an alarm: the rule target DLQ and the queue DLQ.
+  Settings follow the week 9 checklist (slide 22).
+
+Parameters:
+  AlertEmail:
+    Type: String
+    Default: ""
+    Description: Optional e-mail for DLQ alarms (confirm the subscription e-mail from AWS)
+
+Conditions:
+  HasEmail: !Not [!Equals [!Ref AlertEmail, ""]]
+
+Resources:
+  # ---------- queues ----------
+  NotificationsDlq:
+    Type: AWS::SQS::Queue
+    Properties:
+      MessageRetentionPeriod: 1209600        # 14 days: longer than the source queue (row 3)
+      SqsManagedSseEnabled: true
+
+  NotificationsQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      VisibilityTimeout: 190                 # >= 6 x function timeout (30 s) + batching window (5 s) (row 1)
+      MessageRetentionPeriod: 345600         # 4 days
+      ReceiveMessageWaitTimeSeconds: 20      # long polling
+      SqsManagedSseEnabled: true
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt NotificationsDlq.Arn
+        maxReceiveCount: 5                   # row 2: one throttle must not send a good message to the DLQ
+
+  RuleTargetDlq:
+    Type: AWS::SQS::Queue
+    Properties:
+      MessageRetentionPeriod: 1209600
+      SqsManagedSseEnabled: true
+
+  QueuePolicy:
+    Type: AWS::SQS::QueuePolicy
+    Properties:
+      Queues: [!Ref NotificationsQueue, !Ref RuleTargetDlq]
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: events.amazonaws.com }
+            Action: sqs:SendMessage
+            Resource: [!GetAtt NotificationsQueue.Arn, !GetAtt RuleTargetDlq.Arn]
+            Condition:
+              ArnEquals: { aws:SourceArn: !GetAtt BookingCreatedRule.Arn }
+
+  # ---------- domain event routing ----------
+  BookingCreatedRule:
+    Type: AWS::Events::Rule
+    Properties:
+      Description: BookingCreated from the RoomBook API or workflow -> notifications queue
+      EventBusName: default
+      EventPattern:
+        source: [{ prefix: "roombook." }]
+        detail-type: [BookingCreated]
+      Targets:
+        - Id: notifications-queue
+          Arn: !GetAtt NotificationsQueue.Arn
+          RetryPolicy:
+            MaximumEventAgeInSeconds: 3600
+            MaximumRetryAttempts: 10
+          DeadLetterConfig:
+            Arn: !GetAtt RuleTargetDlq.Arn
+
+  # ---------- idempotency store ----------
+  ProcessedEventsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{ AttributeName: bookingId, AttributeType: S }]
+      KeySchema: [{ AttributeName: bookingId, KeyType: HASH }]
+      TimeToLiveSpecification: { AttributeName: expiresAt, Enabled: true }
+      SSESpecification: { SSEEnabled: true }
+
+  # ---------- consumer ----------
+  ConsumerFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Runtime: python3.12
+      Architectures: [arm64]
+      CodeUri: ../lambdas/src
+      Handler: consumer.handler
+      Description: Sends one confirmation per booking, even if the event arrives twice
+      MemorySize: 256
+      Timeout: 30
+      Tracing: Active
+      AutoPublishAlias: live
+      Environment:
+        Variables:
+          PROCESSED_TABLE: !Ref ProcessedEventsTable
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:PutItem, dynamodb:DeleteItem]
+              Resource: !GetAtt ProcessedEventsTable.Arn
+      Events:
+        Queue:
+          Type: SQS
+          Properties:
+            Queue: !GetAtt NotificationsQueue.Arn
+            BatchSize: 10
+            MaximumBatchingWindowInSeconds: 5     # row 5
+            FunctionResponseTypes: [ReportBatchItemFailures]   # row 4
+            ScalingConfig: { MaximumConcurrency: 2 }           # row 6
+      Tags:
+        Project: RoomBook
+
+  ConsumerLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${ConsumerFunction}"
+      RetentionInDays: 14
+
+  # ---------- alarms ----------
+  AlertsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      Subscription: !If
+        - HasEmail
+        - [{ Protocol: email, Endpoint: !Ref AlertEmail }]
+        - !Ref AWS::NoValue
+
+  DlqNotEmptyAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: A booking notification failed 5 times and is parked in the DLQ
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions: [{ Name: QueueName, Value: !GetAtt NotificationsDlq.QueueName }]
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertsTopic]
+      OKActions: [!Ref AlertsTopic]
+
+  RuleDlqNotEmptyAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: EventBridge could not deliver BookingCreated to the queue
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions: [{ Name: QueueName, Value: !GetAtt RuleTargetDlq.QueueName }]
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertsTopic]
+
+Outputs:
+  QueueUrl:
+    Value: !Ref NotificationsQueue
+  QueueName:
+    Value: !GetAtt NotificationsQueue.QueueName
+    Export: { Name: !Sub "${AWS::StackName}-QueueName" }
+  DlqUrl:
+    Value: !Ref NotificationsDlq
+  DlqArn:
+    Value: !GetAtt NotificationsDlq.Arn
+  DlqName:
+    Value: !GetAtt NotificationsDlq.QueueName
+    Export: { Name: !Sub "${AWS::StackName}-DlqName" }
+  ConsumerFunctionName:
+    Value: !Ref ConsumerFunction
+    Export: { Name: !Sub "${AWS::StackName}-ConsumerFunction" }
+  ProcessedTableName:
+    Value: !Ref ProcessedEventsTable
+  AlertsTopicArn:
+    Value: !Ref AlertsTopic
+    Export: { Name: !Sub "${AWS::StackName}-AlertsTopic" }
+  DlqAlarmName:
+    Value: !Ref DlqNotEmptyAlarm
+    Export: { Name: !Sub "${AWS::StackName}-DlqAlarm" }

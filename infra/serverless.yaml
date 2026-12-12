@@ -1,0 +1,218 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  SIS 2 - serverless part of RoomBook. HTTP API (API Gateway) -> Lambda (published version +
+  alias "live", least-privilege role) -> Step Functions workflow
+  Validate -> Reserve (DynamoDB conditional write) -> Publish BookingCreated (EventBridge).
+  Front end: the S3 + CloudFront site from Practice 3. Data: the DynamoDB table from Practice 4.
+  Deploy: scripts/sis2-deploy.sh (aws cloudformation package + deploy, no SAM CLI needed).
+
+Parameters:
+  DataStackName:
+    Type: String
+    Default: roombook-prod-data
+  SiteStackName:
+    Type: String
+    Default: roombook-prod-site
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Architectures: [arm64]          # Graviton: about 20 % cheaper per GB-second
+    MemorySize: 256
+    Timeout: 10
+    Tracing: Active                 # X-Ray (Practice 8 / SIS 4)
+    AutoPublishAlias: live          # every code change publishes a new version; "live" points to it
+    Tags:
+      Project: RoomBook
+
+Resources:
+  HttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins:
+          - { "Fn::ImportValue": !Sub "${SiteStackName}-SiteUrl" }
+        AllowMethods: [GET, POST]
+        AllowHeaders: [content-type]
+        MaxAge: 600
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 20
+        ThrottlingRateLimit: 10
+      AccessLogSettings:
+        DestinationArn: !GetAtt ApiAccessLogs.Arn
+        Format: '{"requestId":"$context.requestId","route":"$context.routeKey","status":"$context.status","latencyMs":"$context.responseLatency","ip":"$context.identity.sourceIp"}'
+
+  ApiAccessLogs:
+    Type: AWS::Logs::LogGroup
+    Properties: { RetentionInDays: 14 }
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../lambdas/src
+      Handler: api.handler
+      Description: RoomBook HTTP API (rooms, bookings)
+      Environment:
+        Variables:
+          TABLE_NAME: { "Fn::ImportValue": !Sub "${DataStackName}-BookingsTable" }
+          STATE_MACHINE_ARN: !Ref BookingWorkflow
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: { "Fn::ImportValue": !Sub "${DataStackName}-BookingsTable" }
+        - Statement:
+            - Effect: Allow
+              Action: states:StartExecution
+              Resource: !Ref BookingWorkflow
+      Events:
+        Rooms:       { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: GET,  Path: /rooms } }
+        List:        { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: GET,  Path: /bookings } }
+        GetOne:      { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: GET,  Path: "/bookings/{roomId}/{slot}" } }
+        Create:      { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: POST, Path: /bookings } }
+
+  ApiFunctionLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${ApiFunction}"
+      RetentionInDays: 14
+
+  ValidateFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../lambdas/src
+      Handler: validate_task.handler
+      Description: Booking workflow step 1 - validation
+      Timeout: 5
+
+  ValidateFunctionLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${ValidateFunction}"
+      RetentionInDays: 14
+
+  WorkflowLogs:
+    Type: AWS::Logs::LogGroup
+    Properties: { RetentionInDays: 14 }
+
+  BookingWorkflow:
+    Type: AWS::Serverless::StateMachine
+    Properties:
+      Type: STANDARD
+      Tracing: { Enabled: true }
+      Logging:
+        Level: ERROR
+        IncludeExecutionData: false
+        Destinations:
+          - CloudWatchLogsLogGroup: { LogGroupArn: !GetAtt WorkflowLogs.Arn }
+      Policies:
+        - LambdaInvokePolicy:
+            FunctionName: !Ref ValidateFunction
+        - DynamoDBWritePolicy:
+            TableName: { "Fn::ImportValue": !Sub "${DataStackName}-BookingsTable" }
+        - EventBridgePutEventsPolicy:
+            EventBusName: default
+        - Statement:
+            - Sid: VendedLogDelivery      # these log-delivery actions only accept Resource "*"
+              Effect: Allow
+              Action:
+                - logs:CreateLogDelivery
+                - logs:GetLogDelivery
+                - logs:UpdateLogDelivery
+                - logs:DeleteLogDelivery
+                - logs:ListLogDeliveries
+                - logs:PutResourcePolicy
+                - logs:DescribeResourcePolicies
+                - logs:DescribeLogGroups
+              Resource: "*"
+            - Sid: XRay
+              Effect: Allow
+              Action: [xray:PutTraceSegments, xray:PutTelemetryRecords, xray:GetSamplingRules, xray:GetSamplingTargets]
+              Resource: "*"
+      DefinitionSubstitutions:
+        ValidateArn: !Ref ValidateFunction.Alias
+        TableName: { "Fn::ImportValue": !Sub "${DataStackName}-BookingsTable" }
+      Definition:
+        Comment: Book a room - validate, reserve the slot atomically, announce the booking
+        StartAt: Validate
+        States:
+          Validate:
+            Type: Task
+            Resource: arn:aws:states:::lambda:invoke
+            Parameters:
+              FunctionName: ${ValidateArn}
+              Payload.$: "$"
+            OutputPath: $.Payload
+            Retry:
+              - ErrorEquals: [Lambda.ServiceException, Lambda.AWSLambdaException, Lambda.SdkClientException, Lambda.TooManyRequestsException]
+                IntervalSeconds: 2
+                MaxAttempts: 3
+                BackoffRate: 2
+                JitterStrategy: FULL
+            Catch:
+              - ErrorEquals: [ValidationError]
+                ResultPath: $.error
+                Next: Rejected
+            Next: Reserve
+          Reserve:
+            Type: Task
+            Resource: arn:aws:states:::dynamodb:putItem
+            Parameters:
+              TableName: ${TableName}
+              Item:
+                roomId:    { S.$: $.roomId }
+                slot:      { S.$: $.slot }
+                userId:    { S.$: $.userId }
+                bookingId: { S.$: $.bookingId }
+                status:    { S.$: $.status }
+                createdAt: { S.$: $$.State.EnteredTime }
+              ConditionExpression: attribute_not_exists(slot)
+            ResultPath: null
+            Retry:
+              - ErrorEquals: [DynamoDB.ProvisionedThroughputExceededException, DynamoDB.ThrottlingException, DynamoDB.InternalServerErrorException]
+                IntervalSeconds: 1
+                MaxAttempts: 3
+                BackoffRate: 2
+            Catch:
+              - ErrorEquals: [DynamoDB.ConditionalCheckFailedException]
+                ResultPath: $.error
+                Next: AlreadyBooked
+            Next: Publish
+          Publish:
+            Type: Task
+            Resource: arn:aws:states:::events:putEvents
+            Parameters:
+              Entries:
+                - Source: roombook.workflow
+                  DetailType: BookingCreated
+                  EventBusName: default
+                  Detail.$: $
+            ResultPath: null
+            Retry:
+              - ErrorEquals: [States.TaskFailed]
+                IntervalSeconds: 2
+                MaxAttempts: 3
+                BackoffRate: 2
+            Next: Booked
+          Booked:
+            Type: Succeed
+          Rejected:
+            Type: Fail
+            Error: ValidationError
+            Cause: The booking request is not valid
+          AlreadyBooked:
+            Type: Fail
+            Error: AlreadyBooked
+            Cause: Somebody booked this room for this hour first
+
+Outputs:
+  ApiUrl:
+    Value: !Sub "https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com"
+    Export: { Name: !Sub "${AWS::StackName}-ApiUrl" }
+  ApiFunctionName:
+    Value: !Ref ApiFunction
+    Export: { Name: !Sub "${AWS::StackName}-ApiFunction" }
+  ApiFunctionAlias:
+    Value: !Ref ApiFunction.Alias
+  StateMachineArn:
+    Value: !Ref BookingWorkflow
+    Export: { Name: !Sub "${AWS::StackName}-StateMachineArn" }

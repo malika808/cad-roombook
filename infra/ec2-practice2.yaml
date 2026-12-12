@@ -1,0 +1,211 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  Practice 2 - EC2 and elasticity, in the default VPC (custom VPC comes in week 4).
+  Step 1 (CustomAmiId empty): one builder instance; its user data installs RoomBook.
+  Step 2: create an AMI from it (scripts/p2-create-ami.sh), then update this stack with
+  CustomAmiId=ami-... : a launch template + Auto Scaling group (2-4) behind an ALB.
+
+Metadata:
+  cfn-lint:
+    config:
+      ignore_checks: [W2506]   # CustomAmiId must be a String so it can be empty in step 1
+
+Parameters:
+  VpcId:
+    Type: AWS::EC2::VPC::Id
+  SubnetIds:
+    Type: List<AWS::EC2::Subnet::Id>
+    Description: At least two public subnets of the default VPC, in different AZs
+  CustomAmiId:
+    Type: String
+    Default: ""
+    Description: Leave empty for step 1. Put your ami-... here for step 2.
+  LatestAl2023Ami:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64
+  InstanceType:
+    Type: String
+    Default: t3.micro
+  AppRepoUrl:
+    Type: String
+    Default: https://github.com/GITHUB_LOGIN/cad-roombook.git
+
+Conditions:
+  BuildStep: !Equals [!Ref CustomAmiId, ""]
+  ScaleStep: !Not [!Condition BuildStep]
+
+Resources:
+  InstanceRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: ec2.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore   # Session Manager instead of SSH keys
+
+  InstanceProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles: [!Ref InstanceRole]
+
+  AlbSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Condition: ScaleStep
+    Properties:
+      GroupDescription: Internet to the load balancer, HTTP only
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0 }
+
+  AppSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: App instances. No SSH - we use Session Manager.
+      VpcId: !Ref VpcId
+
+  AppFromAlb:
+    Type: AWS::EC2::SecurityGroupIngress
+    Condition: ScaleStep
+    Properties:
+      GroupId: !Ref AppSecurityGroup
+      IpProtocol: tcp
+      FromPort: 8080
+      ToPort: 8080
+      SourceSecurityGroupId: !Ref AlbSecurityGroup   # SG-to-SG rule, not a CIDR
+
+  BuilderInstance:
+    Type: AWS::EC2::Instance
+    Condition: BuildStep
+    Properties:
+      ImageId: !Ref LatestAl2023Ami
+      InstanceType: !Ref InstanceType
+      IamInstanceProfile: !Ref InstanceProfile
+      SubnetId: !Select [0, !Ref SubnetIds]
+      SecurityGroupIds: [!Ref AppSecurityGroup]
+      MetadataOptions: { HttpTokens: required }
+      Tags:
+        - { Key: Name, Value: roombook-builder }
+      UserData:
+        Fn::Base64: !Sub |
+          #!/bin/bash
+          set -euxo pipefail
+          dnf install -y git python3-pip
+          git clone --depth 1 ${AppRepoUrl} /opt/roombook
+          python3 -m venv /opt/roombook/venv
+          /opt/roombook/venv/bin/pip install -r /opt/roombook/app/requirements.txt
+          useradd --system roombook || true
+          echo "STORAGE=memory" > /etc/roombook.env
+          cat > /etc/systemd/system/roombook.service <<'UNIT'
+          [Unit]
+          Description=RoomBook web app
+          After=network-online.target
+          [Service]
+          User=roombook
+          WorkingDirectory=/opt/roombook/app
+          EnvironmentFile=/etc/roombook.env
+          ExecStart=/opt/roombook/venv/bin/gunicorn --bind 0.0.0.0:8080 --workers 1 --threads 8 app:app
+          Restart=always
+          [Install]
+          WantedBy=multi-user.target
+          UNIT
+          systemctl daemon-reload
+          systemctl enable --now roombook
+          # cloud-init marks the instance done only after the app answers
+          for i in $(seq 1 30); do curl -sf localhost:8080/health && exit 0; sleep 2; done; exit 1
+
+  LaunchTemplate:
+    Type: AWS::EC2::LaunchTemplate
+    Condition: ScaleStep
+    Properties:
+      LaunchTemplateData:
+        ImageId: !Ref CustomAmiId       # the AMI already contains the app: instances start fast
+        InstanceType: !Ref InstanceType
+        IamInstanceProfile: { Arn: !GetAtt InstanceProfile.Arn }
+        SecurityGroupIds: [!Ref AppSecurityGroup]
+        MetadataOptions: { HttpTokens: required }
+        TagSpecifications:
+          - ResourceType: instance
+            Tags:
+              - { Key: Name, Value: roombook-asg }
+        UserData:
+          Fn::Base64: |
+            #!/bin/bash
+            # App is baked into the AMI. Only make sure the service is running.
+            systemctl restart roombook
+
+  LoadBalancer:
+    Type: AWS::ElasticLoadBalancingV2::LoadBalancer
+    Condition: ScaleStep
+    Properties:
+      Scheme: internet-facing
+      Subnets: !Ref SubnetIds
+      SecurityGroups: [!Ref AlbSecurityGroup]
+
+  TargetGroup:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Condition: ScaleStep
+    Properties:
+      VpcId: !Ref VpcId
+      Protocol: HTTP
+      Port: 8080
+      HealthCheckPath: /health
+      HealthCheckIntervalSeconds: 10
+      HealthyThresholdCount: 2
+      UnhealthyThresholdCount: 2
+      TargetGroupAttributes:
+        - { Key: deregistration_delay.timeout_seconds, Value: "30" }
+
+  Listener:
+    Type: AWS::ElasticLoadBalancingV2::Listener
+    Condition: ScaleStep
+    Properties:
+      LoadBalancerArn: !Ref LoadBalancer
+      Port: 80
+      Protocol: HTTP
+      DefaultActions:
+        - { Type: forward, TargetGroupArn: !Ref TargetGroup }
+
+  AutoScalingGroup:
+    Type: AWS::AutoScaling::AutoScalingGroup
+    Condition: ScaleStep
+    Properties:
+      MinSize: "2"
+      MaxSize: "4"
+      DesiredCapacity: "2"
+      VPCZoneIdentifier: !Ref SubnetIds
+      LaunchTemplate:
+        LaunchTemplateId: !Ref LaunchTemplate
+        Version: !GetAtt LaunchTemplate.LatestVersionNumber
+      TargetGroupARNs: [!Ref TargetGroup]
+      HealthCheckType: ELB              # replace instances the ALB marks unhealthy, not only dead VMs
+      HealthCheckGracePeriod: 90
+      Tags:
+        - { Key: Project, Value: RoomBook, PropagateAtLaunch: true }
+
+  CpuTargetTracking:
+    Type: AWS::AutoScaling::ScalingPolicy
+    Condition: ScaleStep
+    Properties:
+      AutoScalingGroupName: !Ref AutoScalingGroup
+      PolicyType: TargetTrackingScaling
+      TargetTrackingConfiguration:
+        PredefinedMetricSpecification: { PredefinedMetricType: ASGAverageCPUUtilization }
+        TargetValue: 50
+
+Outputs:
+  BuilderInstanceId:
+    Condition: BuildStep
+    Value: !Ref BuilderInstance
+  AppUrl:
+    Condition: ScaleStep
+    Value: !Sub "http://${LoadBalancer.DNSName}"
+  AutoScalingGroupName:
+    Condition: ScaleStep
+    Value: !Ref AutoScalingGroup
+  LaunchTemplateId:
+    Condition: ScaleStep
+    Value: !Ref LaunchTemplate

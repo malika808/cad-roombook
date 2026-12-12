@@ -34,13 +34,13 @@ out() {
 # S3 bucket where "aws cloudformation package" uploads Lambda code (created once, private)
 artifacts_bucket() {
   local b="roombook-artifacts-$ACCOUNT_ID-$AWS_REGION"
-  if ! aws s3api head-bucket --bucket "$b" 2>/dev/null; then
+  if ! aws s3api head-bucket --bucket "$b" >/dev/null 2>&1; then
     if [ "$AWS_REGION" = "us-east-1" ]; then aws s3api create-bucket --bucket "$b" >/dev/null
     else aws s3api create-bucket --bucket "$b" --create-bucket-configuration LocationConstraint="$AWS_REGION" >/dev/null; fi
     aws s3api put-public-access-block --bucket "$b" --public-access-block-configuration \
-      BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
+      BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true >/dev/null
     aws s3api put-bucket-lifecycle-configuration --bucket "$b" --lifecycle-configuration \
-      '{"Rules":[{"ID":"expire","Status":"Enabled","Filter":{},"Expiration":{"Days":30}}]}'
+      '{"Rules":[{"ID":"expire","Status":"Enabled","Filter":{},"Expiration":{"Days":30}}]}'  >/dev/null
   fi
   echo "$b"
 }

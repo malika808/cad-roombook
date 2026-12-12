@@ -16,7 +16,7 @@ CodeBuild, or GitHub Actions with OIDC). Submit: repo link, a green run, and you
 
 `infra/github-oidc.yaml`:
 - OIDC provider `token.actions.githubusercontent.com`, audience `sts.amazonaws.com` (thumbprint больше не нужен);
-- **DeployRole**: trust policy проверяет `aud` и `sub = repo:GITHUB_LOGIN/cad-roombook:environment:production`.
+- **DeployRole**: trust policy проверяет `aud` и `sub = repo:malika808/cad-roombook:environment:production`.
   Права: push только в `roombook-*` ECR, change sets только на стеки `roombook-*`, `iam:PassRole` только на exec role;
 - **CfnExecutionRole**: её использует сам CloudFormation (PowerUser + IAM только для ролей `roombook-*`).
 
@@ -28,8 +28,8 @@ CodeBuild, or GitHub Actions with OIDC). Submit: repo link, a green run, and you
 **2.** Узнай формат `sub` своего репозитория. Лекция: репозитории, созданные **после 15 июля 2026**,
 используют неизменяемый формат `repo:owner@ID/repo@ID`. Твой репозиторий новый, так что проверь:
 ```bash
-curl -s https://api.github.com/users/GITHUB_LOGIN | grep '"id"'          # OWNER_ID
-curl -s https://api.github.com/repos/GITHUB_LOGIN/cad-roombook | grep -m1 '"id"'   # REPO_ID
+curl -s https://api.github.com/users/malika808 | grep '"id"'          # OWNER_ID
+curl -s https://api.github.com/repos/malika808/cad-roombook | grep -m1 '"id"'   # REPO_ID
 ```
 **3.** Создай роли:
 ```bash
@@ -57,7 +57,7 @@ git commit -am "Practice 7: first pipeline run" && git push
 📸 **P7-3**: ECS → Task definitions → новая ревизия → image `...:<тот же SHA>`.
 📸 **P7-4**: IAM → Roles → `roombook-github-deploy` → **Trust relationships** (JSON с aud и sub).
 📸 **P7-5**: GitHub Settings → Variables (видно, что секретов нет).
-Ссылка на репозиторий: `https://github.com/GITHUB_LOGIN/cad-roombook`.
+Ссылка на репозиторий: `https://github.com/malika808/cad-roombook`.
 
 ## Вопросы на защите
 - **Почему OIDC лучше access keys в GitHub Secrets?** Ключи живут вечно, их можно украсть из логов/форка. OIDC-ключи временные (1 час), выдаются только конкретному repo + environment.

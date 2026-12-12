@@ -29,7 +29,7 @@ templates in this repository.
 Run in AWS CloudShell (it already has the AWS CLI, git, Python and Docker):
 
 ```bash
-git clone https://github.com/GITHUB_LOGIN/cad-roombook.git && cd cad-roombook
+git clone https://github.com/malika808/cad-roombook.git && cd cad-roombook
 ENV=prod ./scripts/sis3-deploy.sh
 ```
 

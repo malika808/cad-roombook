@@ -71,7 +71,7 @@ git branch -M main
 ```
 На github.com → **New repository** → имя `cad-roombook` → Public → **без** README → Create. Затем:
 ```bash
-git remote add origin https://github.com/GITHUB_LOGIN/cad-roombook.git
+git remote add origin https://github.com/malika808/cad-roombook.git
 git push -u origin main
 ```
 Перед `git push` один раз выполни `./scripts/set-github-login.sh ТВОЙ_ЛОГИН`: скрипт впишет твой GitHub-логин во все шаблоны и скрипты.
@@ -79,7 +79,7 @@ git push -u origin main
 ## Шаг 7. Проект в CloudShell
 
 ```bash
-git clone https://github.com/GITHUB_LOGIN/cad-roombook.git
+git clone https://github.com/malika808/cad-roombook.git
 cd cad-roombook
 chmod +x scripts/*.sh
 pip3 install --user boto3 >/dev/null     # для python-скриптов

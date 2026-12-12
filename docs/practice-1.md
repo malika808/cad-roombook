@@ -39,7 +39,7 @@ aws iam create-login-profile --user-name malika-dev --password 'Придумай
 
 **6.** Под `malika-dev` открой CloudShell и запусти демо (вставь свой ARN):
 ```bash
-git clone https://github.com/GITHUB_LOGIN/cad-roombook.git && cd cad-roombook
+git clone https://github.com/malika808/cad-roombook.git && cd cad-roombook
 bash scripts/p1-demo.sh arn:aws:iam::123456789012:role/roombook-p1-iam-secret-reader
 ```
 Что увидишь по пунктам:

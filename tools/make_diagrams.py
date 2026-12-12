@@ -262,7 +262,7 @@ def p7():
         if i:
             s.arrow([(x - 22, 200), (x, 200)])
         x += 182
-    s.text(20, 330, "Trust policy: aud = sts.amazonaws.com, sub = repo:GITHUB_LOGIN/cad-roombook:environment:production"
+    s.text(20, 330, "Trust policy: aud = sts.amazonaws.com, sub = repo:malika808/cad-roombook:environment:production"
            " (or the immutable owner@ID/repo@ID form).", size=13)
     s.text(20, 355, "Deploy role can only push to roombook-* ECR repos, run change sets on roombook-* stacks and pass one"
            " CloudFormation role. No access keys in GitHub.", size=13)

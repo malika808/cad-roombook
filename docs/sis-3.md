@@ -40,7 +40,7 @@ Practice 6 с public-подсетями, он переедет в private).
 
 ## Тест воспроизводимости (репетиция перед защитой)
 ```bash
-cd /tmp && rm -rf rb && git clone https://github.com/GITHUB_LOGIN/cad-roombook.git rb && cd rb
+cd /tmp && rm -rf rb && git clone https://github.com/malika808/cad-roombook.git rb && cd rb
 ENV=defence ./scripts/sis3-deploy.sh          # ~10 минут, NAT и ALB создаются дольше всего
 ```
 📸 **SIS3-8**: две копии стеков рядом (`roombook-prod-*` и `roombook-defence-*`) + `curl` на URL копии.

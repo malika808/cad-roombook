@@ -3,7 +3,7 @@
 #   Usage: ./p7-setup.sh [OWNER_ID REPO_ID]   (IDs only for repos created after 15 July 2026)
 source "$(dirname "$0")/common.sh"
 EXISTS=$(aws iam list-open-id-connect-providers --query "length(OpenIDConnectProviderList[?ends_with(Arn, 'token.actions.githubusercontent.com')])" --output text)
-deploy roombook-github-oidc "$INFRA/github-oidc.yaml" GitHubOwner=GITHUB_LOGIN GitHubRepo=cad-roombook \
+deploy roombook-github-oidc "$INFRA/github-oidc.yaml" GitHubOwner=malika808 GitHubRepo=cad-roombook \
   OwnerId="${1:-}" RepoId="${2:-}" CreateOidcProvider=$([ "$EXISTS" = 0 ] && echo true || echo false)
 cat <<MSG
 

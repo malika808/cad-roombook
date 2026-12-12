@@ -28,7 +28,7 @@ Parameters:
     Default: t3.micro
   AppRepoUrl:
     Type: String
-    Default: https://github.com/GITHUB_LOGIN/cad-roombook.git
+    Default: https://github.com/malika808/cad-roombook.git
 
 Conditions:
   BuildStep: !Equals [!Ref CustomAmiId, ""]

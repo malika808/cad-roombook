@@ -150,7 +150,7 @@ PAGE = """<!doctype html><html><head><meta charset="utf-8"><title>RoomBook</titl
 <style>body{font-family:system-ui,sans-serif;max-width:640px;margin:40px auto;padding:0 16px;color:#1d2433}
 input,select,button{font:inherit;padding:6px 8px;margin:4px 0}button{cursor:pointer}
 .box{border:1px solid #d5dae3;border-radius:8px;padding:16px;margin:16px 0}small{color:#667085}</style></head>
-<body><h1>RoomBook</h1><p>Book a study room for one hour.</p>
+<body><h1>RoomBook</h1><p>Book a KBTU study room for one hour.</p>
 <div class="box"><form id="f">
 <label>Room <select name="roomId">{% for r in rooms %}<option>{{r}}</option>{% endfor %}</select></label><br>
 <label>Date <input type="date" name="date" required></label>

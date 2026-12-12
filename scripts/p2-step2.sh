@@ -4,7 +4,7 @@
 source "$(dirname "$0")/common.sh"
 AMI="${1:?give the AMI id}"
 VPC=$(aws ec2 describe-vpcs --filters Name=isDefault,Values=true --query 'Vpcs[0].VpcId' --output text)
-SUBNETS=$(aws ec2 describe-subnets --filters Name=vpc-id,Values="$VPC" Name=default-for-az,Values=true \
+SUBNETS=$(aws ec2 describe-subnets --filters Name=vpc-id,Values="$VPC" Name=default-for-az,Values=true Name=availability-zone,Values=us-east-1a,us-east-1b \
   --query 'Subnets[0:2].SubnetId' --output text | tr '\t' ',')
 deploy roombook-p2-ec2 "$INFRA/ec2-practice2.yaml" VpcId="$VPC" SubnetIds="$SUBNETS" CustomAmiId="$AMI"
 URL=$(out roombook-p2-ec2 AppUrl)

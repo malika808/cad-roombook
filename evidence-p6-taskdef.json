@@ -1,0 +1,126 @@
+{
+    "taskDefinitionArn": "arn:aws:ecs:us-east-1:669846141571:task-definition/roombook-prod-app-api:2",
+    "containerDefinitions": [
+        {
+            "name": "api",
+            "image": "669846141571.dkr.ecr.us-east-1.amazonaws.com/roombook-prod-ecr-repository-0tdeslghhss5:12f999056682",
+            "cpu": 0,
+            "links": [],
+            "portMappings": [
+                {
+                    "containerPort": 8080,
+                    "hostPort": 8080,
+                    "protocol": "tcp"
+                }
+            ],
+            "essential": true,
+            "entryPoint": [],
+            "command": [],
+            "environment": [
+                {
+                    "name": "METRICS_ENABLED",
+                    "value": "1"
+                },
+                {
+                    "name": "STORAGE",
+                    "value": "dynamodb"
+                },
+                {
+                    "name": "AWS_DEFAULT_REGION",
+                    "value": "us-east-1"
+                },
+                {
+                    "name": "TABLE_NAME",
+                    "value": "roombook-prod-data-BookingsTable-SQZ27IB0MORH"
+                },
+                {
+                    "name": "PUBLISH_EVENTS",
+                    "value": "0"
+                },
+                {
+                    "name": "APP_VERSION",
+                    "value": "12f999056682"
+                }
+            ],
+            "environmentFiles": [],
+            "mountPoints": [],
+            "volumesFrom": [],
+            "secrets": [],
+            "stopTimeout": 30,
+            "readonlyRootFilesystem": false,
+            "dnsServers": [],
+            "dnsSearchDomains": [],
+            "extraHosts": [],
+            "dockerSecurityOptions": [],
+            "dockerLabels": {},
+            "ulimits": [],
+            "logConfiguration": {
+                "logDriver": "awslogs",
+                "options": {
+                    "awslogs-group": "roombook-prod-app-LogGroup-Kwpo1gWEBOc2",
+                    "awslogs-region": "us-east-1",
+                    "awslogs-stream-prefix": "api"
+                },
+                "secretOptions": []
+            },
+            "systemControls": [],
+            "credentialSpecs": []
+        }
+    ],
+    "family": "roombook-prod-app-api",
+    "taskRoleArn": "arn:aws:iam::669846141571:role/roombook-prod-app-TaskRole-2lhRs0QHnZ6R",
+    "executionRoleArn": "arn:aws:iam::669846141571:role/roombook-prod-app-ExecutionRole-XOVwQWbZkHd9",
+    "networkMode": "awsvpc",
+    "revision": 2,
+    "volumes": [],
+    "status": "ACTIVE",
+    "requiresAttributes": [
+        {
+            "name": "com.amazonaws.ecs.capability.logging-driver.awslogs"
+        },
+        {
+            "name": "ecs.capability.execution-role-awslogs"
+        },
+        {
+            "name": "com.amazonaws.ecs.capability.ecr-auth"
+        },
+        {
+            "name": "com.amazonaws.ecs.capability.docker-remote-api.1.19"
+        },
+        {
+            "name": "com.amazonaws.ecs.capability.docker-remote-api.1.17"
+        },
+        {
+            "name": "com.amazonaws.ecs.capability.task-iam-role"
+        },
+        {
+            "name": "ecs.capability.container-ordering"
+        },
+        {
+            "name": "ecs.capability.execution-role-ecr-pull"
+        },
+        {
+            "name": "com.amazonaws.ecs.capability.docker-remote-api.1.18"
+        },
+        {
+            "name": "ecs.capability.task-eni"
+        }
+    ],
+    "placementConstraints": [],
+    "compatibilities": [
+        "EC2",
+        "FARGATE",
+        "MANAGED_INSTANCES"
+    ],
+    "runtimePlatform": {
+        "cpuArchitecture": "X86_64",
+        "operatingSystemFamily": "LINUX"
+    },
+    "requiresCompatibilities": [
+        "FARGATE"
+    ],
+    "cpu": "256",
+    "memory": "512",
+    "registeredAt": "2026-12-12T11:05:48.041000+00:00",
+    "registeredBy": "arn:aws:iam::669846141571:user/malika-admin"
+}

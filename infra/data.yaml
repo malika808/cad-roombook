@@ -99,7 +99,7 @@ Resources:
       PubliclyAccessible: false
       MasterUsername: roombook
       ManageMasterUserPassword: true # RDS generates the password and keeps it in Secrets Manager
-      BackupRetentionPeriod: 7       # automated backups + point-in-time restore for 7 days
+      BackupRetentionPeriod: 1       # automated backups + point-in-time restore for 7 days
       PreferredBackupWindow: "20:00-20:30"
       DeletionProtection: false
       AutoMinorVersionUpgrade: true
